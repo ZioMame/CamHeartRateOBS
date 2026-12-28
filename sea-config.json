@@ -1,0 +1,16 @@
+{
+  "main": "server.js",
+  "output": "dist/CamHeartRateOBS v1.0.exe",
+  "disableExperimentalSEAWarning": true,
+  "useSnapshot": false,
+  "useCodeCache": false,
+  "assets": {
+    "panel.html": "web/panel.html",
+    "overlay.html": "web/overlay.html",
+    "rppg.js": "web/rppg.js",
+    "pico.js": "web/pico.js",
+    "facefinder.bin": "web/facefinder.bin",
+    "icon.png": "web/icon.png",
+    "icon.ico": "web/icon.ico"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "cam-heartrate-obs",
+  "version": "1.0.0",
+  "description": "Webcam-based rPPG heart rate monitor and transparent overlay for OBS Studio",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "powershell -ExecutionPolicy Bypass -File build.ps1"
+  },
+  "keywords": [
+    "obs",
+    "overlay",
+    "heart-rate",
+    "rppg",
+    "webcam",
+    "streaming",
+    "twitch"
+  ],
+  "license": "MIT"
+}

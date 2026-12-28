@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CamHeartRate OBS — Pannello di Controllo</title>
+<link rel="icon" type="image/png" href="/icon.png" />
+<link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />
+<style>
+  :root {
+    --bg: #0b0c10;
+    --panel: #13151c;
+    --panel-2: #191c26;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --accent: #e33e2b;
+    --accent-hover: #f24c38;
+    --green: #22c55e;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 18px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #e33e2b, #991b1b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(227, 62, 43, 0.4);
+  }
+  .brand h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+  .brand p { font-size: 12px; color: var(--muted); }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 16px;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Video Preview */
+  .video-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #060709;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    cursor: crosshair;
+  }
+  video#camVideo {
+    display: none;
+  }
+  canvas#previewCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .video-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 20px;
+    pointer-events: none;
+  }
+  .video-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #6b7280;
+  }
+  .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .dot.err { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  /* Controls */
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  select, input[type="text"], input[type="number"] {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    outline: none;
+  }
+  select { flex: 1; min-width: 180px; }
+  select:focus, input:focus { border-color: var(--accent); }
+
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    color: #fff;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+  button:hover { background: #242836; }
+  button:active { transform: scale(0.98); }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  button.primary:hover { background: var(--accent-hover); }
+  button.success {
+    background: #16a34a;
+    border-color: #16a34a;
+  }
+  button.danger {
+    background: rgba(227, 62, 43, 0.16);
+    color: #ff6b5b;
+    border-color: rgba(227, 62, 43, 0.35);
+  }
+  button.danger:hover {
+    background: rgba(227, 62, 43, 0.28);
+  }
+
+  /* Telemetry */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 10px;
+  }
+  .stat-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.6px;
+    font-weight: 700;
+  }
+  .stat-val {
+    font-size: 38px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    margin-top: 2px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .stat-val span.unit {
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 800;
+  }
+
+  .quality-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .quality-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e);
+    transition: width 0.25s ease;
+  }
+
+  canvas#waveCanvas {
+    width: 100%;
+    height: 62px;
+    background: #0a0c10;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: block;
+  }
+
+  /* OBS URL Box */
+  .url-box {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: #0a0c10;
+    border: 1px solid rgba(227, 62, 43, 0.45);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .url-box input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    font-family: 'Consolas', monospace;
+    font-size: 13px;
+    color: #fca5a5;
+    padding: 2px 4px;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .field label { color: #d1d5db; }
+  .field input[type="range"] { width: 140px; accent-color: var(--accent); }
+  .field input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+
+  .tips {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+  }
+  .tips strong { color: #e5e7eb; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #16a34a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <img src="/icon.png" alt="CamHeartRate OBS" width="40" height="40" style="border-radius:10px;display:block;box-shadow:0 4px 14px rgba(227,62,43,0.4);" />
+      <div>
+        <h1>CamHeartRate OBS <span style="font-size:11px;font-weight:600;color:#9ca3af;">Portable v1.0</span></h1>
+        <p>Rilevamento battito cardiaco rPPG via Webcam / OBS Virtual Camera</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="demoBtn" title="Simula battiti realistici per testare l'overlay in OBS">Modalità Demo</button>
+      <button id="shutdownBtn" class="danger" title="Spegne il server locale e chiude l'app">Chiudi App</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: CAMERA & ROI -->
+    <div class="card">
+      <div class="card-title">
+        <span>Sorgente Video &amp; Rilevamento Volto</span>
+        <span id="fpsLabel" style="font-family:Consolas,monospace;font-size:12px;">0 FPS</span>
+      </div>
+
+      <div class="row">
+        <select id="cameraSelect">
+          <option value="">Caricamento webcam...</option>
+        </select>
+        <button id="refreshCamsBtn" title="Aggiorna elenco webcam">↻</button>
+        <button id="toggleCamBtn" class="primary">Avvia Cam</button>
+      </div>
+
+      <div class="video-box" id="videoBox">
+        <video id="camVideo" playsinline muted></video>
+        <canvas id="previewCanvas" width="640" height="480"></canvas>
+        <div class="video-badge">
+          <span id="camDot" class="dot"></span>
+          <span id="camStatus">Webcam spenta</span>
+        </div>
+        <div id="videoPlaceholder" class="video-placeholder">
+          <div style="font-size:28px;">🎥</div>
+          <div>Seleziona la tua Webcam (o <strong>OBS Virtual Camera</strong>) e clicca <strong>Avvia Cam</strong>.</div>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:space-between;">
+        <div class="row">
+          <label style="font-size:12px;color:var(--muted);">Modalità ROI:</label>
+          <select id="roiMode" style="min-width:140px;flex:none;">
+            <option value="auto">Auto (Traccia viso)</option>
+            <option value="manual">Box Manuale (trascina)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="mirrorChk" checked /> Specchia
+          </label>
+          <button id="resetBtn">Reset Calibrazione</button>
+        </div>
+      </div>
+
+      <div class="tips">
+        <strong>Consigli per letture precise:</strong><br/>
+        • Usa una <strong>luce frontale costante</strong> sul viso (evita controluce o luci RGB lampeggianti).<br/>
+        • Se la webcam è già in uso da OBS, avvia la <strong>OBS Virtual Camera</strong> in OBS e selezionala qui sopra.<br/>
+        • Per massima stabilità mentre giochi, usa <strong>Box Manuale</strong> e trascina il riquadro sulla fronte/guancia.
+      </div>
+    </div>
+
+    <!-- RIGHT: TELEMETRY & OBS OVERLAY -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card">
+        <div class="card-title">
+          <span>Battito in Tempo Reale</span>
+          <span id="rawBpmLabel" style="font-size:11px;color:var(--muted);">Raw: --</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Frequenza Stimata</div>
+            <div class="stat-val">
+              <span id="bpmNum">--</span>
+              <span class="unit">BPM</span>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Qualità Segnale</div>
+            <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:4px;">
+              <span id="qualityPct" style="font-size:24px;font-weight:800;">0%</span>
+              <span id="skinPct" style="font-size:11px;color:var(--muted);">Pelle: 0%</span>
+            </div>
+            <div class="quality-bar"><div id="qualityFill" class="quality-fill"></div></div>
+          </div>
+        </div>
+
+        <canvas id="waveCanvas" width="460" height="100"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Overlay per OBS (Browser Source)</span>
+        </div>
+
+        <div class="url-box">
+          <input id="overlayUrl" type="text" readonly value="http://127.0.0.1:__PORT__/overlay" />
+          <button id="copyUrlBtn" class="primary">Copia URL</button>
+          <button id="openOverlayBtn" title="Apri anteprima overlay">Apri</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:-6px;">
+          In OBS: <strong>Aggiungi → Browser</strong> → incolla l'URL • Dimensioni consigliate: <strong>420 × 120</strong>
+        </div>
+
+        <div class="field">
+          <label for="styleSelect">Stile Overlay</label>
+          <select id="styleSelect" style="flex:none;width:195px;">
+            <option value="ecg">Monitor Medico ECG</option>
+            <option value="minimal">Minimale Trasparente</option>
+            <option value="cyberpunk">Cyberpunk Neon</option>
+            <option value="horror">Horror / Survival</option>
+            <option value="retro">Retro Arcade</option>
+            <option value="glass">Glassmorphism</option>
+            <option value="twitch">Twitch Purple</option>
+            <option value="tactical">Tactical HUD</option>
+            <option value="gold">Luxury Gold</option>
+            <option value="ice">Frost / Ice Blue</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="showEcgChk">Mostra onda ECG nell'overlay</label>
+          <input type="checkbox" id="showEcgChk" checked />
+        </div>
+
+        <div class="field">
+          <label for="showQualityChk">Mostra stato e qualità segnale</label>
+          <input type="checkbox" id="showQualityChk" checked />
+        </div>
+
+        <div class="field">
+          <label for="hideOnCloseChk">Nascondi overlay alla chiusura dell'app</label>
+          <input type="checkbox" id="hideOnCloseChk" />
+        </div>
+
+        <div class="field">
+          <label for="autoStartCamChk">Avvia cam automaticamente all'apertura</label>
+          <input type="checkbox" id="autoStartCamChk" checked />
+        </div>
+
+        <div class="field">
+          <label for="alertBpmRange">Soglia Allerta Battito Alto: <strong id="alertBpmVal">105</strong> BPM</label>
+          <input type="range" id="alertBpmRange" min="75" max="150" step="5" value="105" />
+        </div>
+
+        <div class="field">
+          <label for="smoothRange">Stabilità (Smoothing): <strong id="smoothVal">78%</strong></label>
+          <input type="range" id="smoothRange" min="10" max="60" step="2" value="22" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Copiato negli appunti!</div>
+
+<script src="/pico.js"></script>
+<script src="/rppg.js"></script>
+<script>
+(function() {
+  const video = document.getElementById('camVideo');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const pCtx = previewCanvas.getContext('2d');
+  const videoBox = document.getElementById('videoBox');
+  const videoPlaceholder = document.getElementById('videoPlaceholder');
+  const waveCanvas = document.getElementById('waveCanvas');
+  const wCtx = waveCanvas.getContext('2d');
+
+  // Small offscreen canvas for fast rPPG analysis (160x120)
+  const procCanvas = document.createElement('canvas');
+  procCanvas.width = 160;
+  procCanvas.height = 120;
+  const procCtx = procCanvas.getContext('2d', { willReadFrequently: true });
+
+  // UI elements
+  const cameraSelect = document.getElementById('cameraSelect');
+  const refreshCamsBtn = document.getElementById('refreshCamsBtn');
+  const toggleCamBtn = document.getElementById('toggleCamBtn');
+  const roiModeEl = document.getElementById('roiMode');
+  const mirrorChk = document.getElementById('mirrorChk');
+  const resetBtn = document.getElementById('resetBtn');
+  const demoBtn = document.getElementById('demoBtn');
+  const shutdownBtn = document.getElementById('shutdownBtn');
+
+  const camDot = document.getElementById('camDot');
+  const camStatus = document.getElementById('camStatus');
+  const fpsLabel = document.getElementById('fpsLabel');
+  const bpmNum = document.getElementById('bpmNum');
+  const rawBpmLabel = document.getElementById('rawBpmLabel');
+  const qualityPct = document.getElementById('qualityPct');
+  const skinPct = document.getElementById('skinPct');
+  const qualityFill = document.getElementById('qualityFill');
+
+  const overlayUrlInput = document.getElementById('overlayUrl');
+  const copyUrlBtn = document.getElementById('copyUrlBtn');
+  const openOverlayBtn = document.getElementById('openOverlayBtn');
+  const styleSelect = document.getElementById('styleSelect');
+  const showEcgChk = document.getElementById('showEcgChk');
+  const showQualityChk = document.getElementById('showQualityChk');
+  const hideOnCloseChk = document.getElementById('hideOnCloseChk');
+  const autoStartCamChk = document.getElementById('autoStartCamChk');
+  const alertBpmRange = document.getElementById('alertBpmRange');
+  const alertBpmVal = document.getElementById('alertBpmVal');
+  const smoothRange = document.getElementById('smoothRange');
+  const smoothVal = document.getElementById('smoothVal');
+  const toastEl = document.getElementById('toast');
+
+  let config = {
+    port: Number(window.location.port) || 8765,
+    deviceId: '',
+    deviceLabel: '',
+    mirror: true,
+    autoStartCam: true,
+    style: 'ecg',
+    showEcg: true,
+    showQuality: true,
+    hideOnClose: false,
+    alertBpm: 105,
+    roiMode: 'auto',
+    manualRoi: { x: 0.35, y: 0.18, w: 0.30, h: 0.24 },
+    minBpm: 45,
+    maxBpm: 180,
+    smoothing: 0.22,
+  };
+
+  const engine = new window.RppgEngine(config);
+  let mediaStream = null;
+  let camRunning = false;
+  let demoMode = false;
+  let demoPhase = 0;
+
+  // Real grayscale face detector (Pico.js + embedded facefinder.bin, 100% offline)
+  let picoClassifyRegion = null;
+  let picoUpdateMemory = null;
+  const picoGrayBuf = new Uint8Array(160 * 120);
+  let lastPicoBox = null;
+  let lastPicoSeenTime = 0;
+
+  async function initPicoFaceDetector() {
+    try {
+      if (typeof window.pico === 'undefined') return;
+      const res = await fetch('/facefinder.bin');
+      if (!res.ok) return;
+      const buf = await res.arrayBuffer();
+      picoClassifyRegion = window.pico.unpack_cascade(new Int8Array(buf));
+      picoUpdateMemory = window.pico.instantiate_detection_memory(5);
+    } catch (_) {}
+  }
+
+  function detectFaceWithPico(imgData, now) {
+    if (!picoClassifyRegion || !picoUpdateMemory) return null;
+    const w = imgData.width;
+    const h = imgData.height;
+    const rgba = imgData.data;
+    const len = w * h;
+
+    // 1. Convert to grayscale & measure brightness range for low-light contrast boost
+    let minL = 255, maxL = 0;
+    for (let i = 0, p = 0; i < len; i++, p += 4) {
+      const lum = (2 * rgba[p] + 7 * rgba[p + 1] + rgba[p + 2]) / 10;
+      picoGrayBuf[i] = lum;
+      if (lum < minL) minL = lum;
+      if (lum > maxL) maxL = lum;
+    }
+
+    // 2. Auto-contrast stretch in dim lighting (only affects grayscale detector, not RGB rPPG)
+    const range = maxL - minL;
+    if (range > 12 && (maxL < 185 || range < 150)) {
+      const scale = 255 / range;
+      for (let i = 0; i < len; i++) {
+        picoGrayBuf[i] = Math.min(255, Math.max(0, (picoGrayBuf[i] - minL) * scale));
+      }
+    }
+
+    const image = { pixels: picoGrayBuf, nrows: h, ncols: w, ldim: w };
+    const params = {
+      shiftfactor: 0.1,
+      minsize: 24,
+      maxsize: Math.min(w, h),
+      scalefactor: 1.1,
+    };
+
+    let dets = window.pico.run_cascade(image, picoClassifyRegion, params);
+    dets = picoUpdateMemory(dets);
+    dets = window.pico.cluster_detections(dets, 0.2);
+
+    // Hysteresis: easier to keep tracking an already-locked face in low light
+    const hasRecentLock = !!(lastPicoBox && (now - lastPicoSeenTime) < 3500);
+    const minQ = hasRecentLock ? 6.5 : 10.0;
+
+    let best = null;
+    for (let i = 0; i < dets.length; i++) {
+      if (dets[i][3] > minQ && (!best || dets[i][3] > best[3])) {
+        best = dets[i];
+      }
+    }
+
+    if (best) {
+      const [row, col, size] = best;
+      const box = {
+        x: Math.max(0, (col - size * 0.5) / w),
+        y: Math.max(0, (row - size * 0.5) / h),
+        w: Math.min(1, size / w),
+        h: Math.min(1, size / h),
+      };
+      lastPicoBox = box;
+      lastPicoSeenTime = now;
+      return box;
+    }
+
+    // Hold lock smoothly (3.5s) across dark scenes / monitor brightness dips
+    if (hasRecentLock) {
+      return lastPicoBox;
+    }
+    return null;
+  }
+
+  // Frame timing & FPS
+  let frameCount = 0;
+  let lastFpsTime = performance.now();
+  let lastPushTime = 0;
+  let lastResult = null;
+  const waveHistory = new Float32Array(120);
+
+  // Background-safe Web Worker ticker (30 FPS even when window is behind a game!)
+  const workerCode = `
+    let timer = null;
+    self.onmessage = (e) => {
+      if (e.data === 'start') {
+        if (!timer) timer = setInterval(() => self.postMessage('tick'), 33);
+      } else if (e.data === 'stop') {
+        if (timer) { clearInterval(timer); timer = null; }
+      }
+    };
+  `;
+  const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' })));
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 2000);
+  }
+
+  async function loadConfig() {
+    try {
+      const res = await fetch('/api/config');
+      if (res.ok) {
+        const loaded = await res.json();
+        config = Object.assign(config, loaded);
+      }
+    } catch (_) {}
+
+    styleSelect.value = config.style || 'ecg';
+    if (!styleSelect.value) {
+      config.style = 'ecg';
+      styleSelect.value = 'ecg';
+    }
+    showEcgChk.checked = config.showEcg !== false;
+    showQualityChk.checked = config.showQuality !== false;
+    hideOnCloseChk.checked = !!config.hideOnClose;
+    autoStartCamChk.checked = config.autoStartCam !== false;
+    mirrorChk.checked = config.mirror !== false;
+    alertBpmRange.value = config.alertBpm || 105;
+    alertBpmVal.textContent = alertBpmRange.value;
+    roiModeEl.value = config.roiMode || 'auto';
+    const smInt = Math.round((config.smoothing || 0.22) * 100);
+    smoothRange.value = Math.max(10, Math.min(60, smInt));
+    smoothVal.textContent = (100 - Number(smoothRange.value)) + '%';
+    engine.setOptions(config);
+  }
+
+  let saveTimer = null;
+  function saveConfigNow() {
+    clearTimeout(saveTimer);
+    return fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config, null, 2),
+    }).catch(() => {});
+  }
+
+  function saveConfigDebounced() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveConfigNow();
+    }, 150);
+  }
+
+  async function enumerateCameras() {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter(d => d.kind === 'videoinput');
+      cameraSelect.innerHTML = '';
+      if (videoInputs.length === 0) {
+        cameraSelect.innerHTML = '<option value="">Nessuna webcam trovata</option>';
+        return;
+      }
+      videoInputs.forEach((dev, i) => {
+        const opt = document.createElement('option');
+        opt.value = dev.deviceId;
+        opt.textContent = dev.label || ('Webcam #' + (i + 1));
+        cameraSelect.appendChild(opt);
+      });
+      if (config.deviceId && videoInputs.some(d => d.deviceId === config.deviceId)) {
+        cameraSelect.value = config.deviceId;
+      } else if (config.deviceLabel) {
+        const byLabel = videoInputs.find(d => d.label === config.deviceLabel);
+        if (byLabel) {
+          cameraSelect.value = byLabel.deviceId;
+          config.deviceId = byLabel.deviceId;
+        }
+      }
+    } catch (err) {
+      cameraSelect.innerHTML = '<option value="">Permesso camera richiesto</option>';
+    }
+  }
+
+  async function startCamera(silent = false) {
+    stopDemo();
+    try {
+      const selectedId = cameraSelect.value || config.deviceId;
+      let constraints = {
+        video: {
+          deviceId: selectedId ? { exact: selectedId } : undefined,
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          frameRate: { ideal: 30, min: 15 },
+        },
+        audio: false,
+      };
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (exactErr) {
+        if (selectedId) {
+          constraints.video.deviceId = undefined;
+          mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+        } else {
+          throw exactErr;
+        }
+      }
+      video.srcObject = mediaStream;
+      await video.play();
+
+      // Re-enumerate now that permissions are granted to get real device names
+      const activeTrack = mediaStream.getVideoTracks()[0];
+      if (activeTrack) {
+        if (activeTrack.getSettings().deviceId) {
+          config.deviceId = activeTrack.getSettings().deviceId;
+        }
+        if (activeTrack.label) {
+          config.deviceLabel = activeTrack.label;
+        }
+        saveConfigNow();
+      }
+      await enumerateCameras();
+      if (config.deviceId) cameraSelect.value = config.deviceId;
+
+      camRunning = true;
+      engine.reset();
+      videoPlaceholder.style.display = 'none';
+      toggleCamBtn.textContent = 'Ferma Cam';
+      toggleCamBtn.classList.remove('primary');
+      toggleCamBtn.classList.add('danger');
+      camDot.className = 'dot live';
+      camStatus.textContent = 'Analisi attiva';
+      worker.postMessage('start');
+    } catch (err) {
+      camDot.className = 'dot err';
+      camStatus.textContent = 'Errore camera';
+      if (!silent) {
+        alert(
+          'Impossibile aprire la webcam: ' + err.message +
+          '\n\nSe la webcam è già in uso da OBS, avvia la "OBS Virtual Camera" in OBS e selezionala qui.'
+        );
+      }
+    }
+  }
+
+  function stopCamera() {
+    worker.postMessage('stop');
+    camRunning = false;
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+    }
+    video.srcObject = null;
+    pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+    videoPlaceholder.style.display = 'flex';
+    toggleCamBtn.textContent = 'Avvia Cam';
+    toggleCamBtn.classList.remove('danger');
+    toggleCamBtn.classList.add('primary');
+    camDot.className = 'dot';
+    camStatus.textContent = 'Webcam spenta';
+    fpsLabel.textContent = '0 FPS';
+    pushPulse({
+      bpm: 0, rawBpm: 0, quality: 0, bufferPct: 0,
+      status: 'waiting', faceDetected: false, wave: 0, beat: false,
+    });
+  }
+
+  function startDemo() {
+    if (camRunning) stopCamera();
+    demoMode = true;
+    demoBtn.classList.add('success');
+    demoBtn.textContent = 'Stop Demo';
+    camDot.className = 'dot live';
+    camStatus.textContent = 'Modalità Demo attiva';
+    worker.postMessage('start');
+  }
+
+  function stopDemo() {
+    if (!demoMode) return;
+    demoMode = false;
+    worker.postMessage('stop');
+    demoBtn.classList.remove('success');
+    demoBtn.textContent = 'Modalità Demo';
+    camDot.className = 'dot';
+    camStatus.textContent = 'Webcam spenta';
+    pushPulse({
+      bpm: 0, rawBpm: 0, quality: 0, bufferPct: 0,
+      status: 'waiting', faceDetected: false, wave: 0, beat: false,
+    });
+  }
+
+  function pushPulse(res) {
+    const payload = {
+      bpm: res.bpm,
+      rawBpm: res.rawBpm,
+      quality: res.quality,
+      bufferPct: res.bufferPct || 0,
+      status: res.status,
+      faceDetected: res.faceDetected,
+      wave: res.wave,
+      beat: res.beat,
+      style: config.style,
+      showEcg: config.showEcg,
+      showQuality: config.showQuality,
+      hideOnClose: !!config.hideOnClose,
+      alertBpm: config.alertBpm,
+    };
+    fetch('/api/pulse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
+  }
+
+  function drawWave() {
+    const w = waveCanvas.width;
+    const h = waveCanvas.height;
+    wCtx.clearRect(0, 0, w, h);
+
+    wCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+    wCtx.lineWidth = 1;
+    wCtx.beginPath();
+    wCtx.moveTo(0, h / 2);
+    wCtx.lineTo(w, h / 2);
+    wCtx.stroke();
+
+    wCtx.strokeStyle = '#e33e2b';
+    wCtx.lineWidth = 2.2;
+    wCtx.beginPath();
+    for (let i = 0; i < waveHistory.length; i++) {
+      const x = (i / (waveHistory.length - 1)) * w;
+      const y = h / 2 - waveHistory[i] * (h * 0.36);
+      if (i === 0) wCtx.moveTo(x, y);
+      else wCtx.lineTo(x, y);
+    }
+    wCtx.stroke();
+  }
+
+  function updateStatsUI(res) {
+    bpmNum.textContent = res.bpm > 0 ? String(res.bpm) : '--';
+    rawBpmLabel.textContent = 'Raw: ' + (res.rawBpm > 0 ? res.rawBpm + ' BPM' : '--');
+    qualityPct.textContent = (res.quality || 0) + '%';
+    skinPct.textContent = 'Pelle: ' + (res.skinRatio || 0) + '%';
+    qualityFill.style.width = (res.quality || 0) + '%';
+
+    if (res.status === 'ok') {
+      camDot.className = 'dot live';
+      camStatus.textContent = 'Segnale OK (' + res.quality + '%)';
+    } else if (res.status === 'calibrating') {
+      camDot.className = 'dot warn';
+      camStatus.textContent = 'Calibrazione ' + res.bufferPct + '%...';
+    } else if (res.status === 'no_face') {
+      camDot.className = 'dot err';
+      camStatus.textContent = 'Volto non rilevato';
+    } else if (res.status === 'weak') {
+      camDot.className = 'dot warn';
+      camStatus.textContent = 'Segnale debole (resta fermo)';
+    }
+
+    waveHistory.copyWithin(0, 1);
+    waveHistory[waveHistory.length - 1] = res.wave || 0;
+    drawWave();
+  }
+
+  // Main 30 FPS tick driven by Web Worker
+  worker.onmessage = () => {
+    const now = performance.now();
+
+    if (demoMode) {
+      demoPhase += 0.033;
+      const simBpm = Math.round(78 + Math.sin(demoPhase * 0.25) * 24 + Math.sin(demoPhase * 0.9) * 5);
+      const simWave = Math.sin(demoPhase * (simBpm / 60) * Math.PI * 2);
+      const res = {
+        bpm: simBpm,
+        rawBpm: simBpm,
+        quality: 94,
+        skinRatio: 82,
+        bufferPct: 100,
+        status: 'demo',
+        faceDetected: true,
+        wave: Number(simWave.toFixed(3)),
+        beat: false,
+      };
+      updateStatsUI(res);
+      if (now - lastPushTime >= 80) {
+        lastPushTime = now;
+        pushPulse(res);
+      }
+      return;
+    }
+
+    if (!camRunning || video.readyState < 2) return;
+
+    // 1. Grab downscaled frame for rPPG
+    procCtx.save();
+    if (mirrorChk.checked) {
+      procCtx.translate(procCanvas.width, 0);
+      procCtx.scale(-1, 1);
+    }
+    procCtx.drawImage(video, 0, 0, procCanvas.width, procCanvas.height);
+    procCtx.restore();
+
+    const imgData = procCtx.getImageData(0, 0, procCanvas.width, procCanvas.height);
+    const picoActive = !!(picoClassifyRegion && picoUpdateMemory);
+    const detectedFace = config.roiMode === 'auto' ? detectFaceWithPico(imgData, now) : null;
+    const res = engine.processFrame(imgData, now, config.roiMode, config.manualRoi, detectedFace, picoActive);
+    lastResult = res;
+
+    // 2. Render preview canvas with ROI box
+    const pw = previewCanvas.width;
+    const ph = previewCanvas.height;
+    pCtx.save();
+    if (mirrorChk.checked) {
+      pCtx.translate(pw, 0);
+      pCtx.scale(-1, 1);
+    }
+    pCtx.drawImage(video, 0, 0, pw, ph);
+    pCtx.restore();
+
+    if (res.roi) {
+      const rx = res.roi.x * pw;
+      const ry = res.roi.y * ph;
+      const rw = res.roi.w * pw;
+      const rh = res.roi.h * ph;
+
+      pCtx.strokeStyle = res.faceDetected ? '#22c55e' : '#ef4444';
+      pCtx.lineWidth = 3;
+      pCtx.strokeRect(rx, ry, rw, rh);
+
+      pCtx.fillStyle = res.faceDetected ? 'rgba(34, 197, 94, 0.14)' : 'rgba(239, 68, 68, 0.14)';
+      pCtx.fillRect(rx, ry, rw, rh);
+
+      pCtx.fillStyle = res.faceDetected ? '#22c55e' : '#ef4444';
+      pCtx.font = 'bold 13px Segoe UI, sans-serif';
+      const label = config.roiMode === 'manual' ? 'ROI MANUALE (trascina/ridimensiona)' : 'AUTO ROI (trascina per modificare)';
+      pCtx.fillText(label, rx + 6, Math.max(16, ry - 6));
+
+      // Draw crisp resize handles on corners and edges
+      const handleColor = res.faceDetected ? '#22c55e' : '#ef4444';
+      const handles = [
+        [rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh],
+        [rx + rw / 2, ry], [rx + rw / 2, ry + rh], [rx, ry + rh / 2], [rx + rw, ry + rh / 2],
+      ];
+      pCtx.fillStyle = '#ffffff';
+      pCtx.strokeStyle = handleColor;
+      pCtx.lineWidth = 2;
+      for (const [hx, hy] of handles) {
+        pCtx.fillRect(hx - 5, hy - 5, 10, 10);
+        pCtx.strokeRect(hx - 5, hy - 5, 10, 10);
+      }
+    }
+
+    updateStatsUI(res);
+
+    // Push telemetry to Rust server -> OBS overlays (~12.5 Hz)
+    if (now - lastPushTime >= 80) {
+      lastPushTime = now;
+      pushPulse(res);
+    }
+
+    // FPS counter
+    frameCount++;
+    if (now - lastFpsTime >= 1000) {
+      fpsLabel.textContent = frameCount + ' FPS';
+      frameCount = 0;
+      lastFpsTime = now;
+    }
+  };
+
+  // Interactive ROI editing (move, resize corners/edges, or draw new box)
+  let dragAction = null; // 'move' | 'draw' | 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'w' | 'e'
+  let dragStart = null;
+  let dragOrigRoi = null;
+
+  function getNormCoords(ev) {
+    const rect = previewCanvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height)),
+    };
+  }
+
+  function getCurrentRoi() {
+    if (config.roiMode === 'auto' && lastResult && lastResult.roi) {
+      return { ...lastResult.roi };
+    }
+    return { ...config.manualRoi };
+  }
+
+  function hitTestRoi(pt, roi) {
+    if (!roi) return 'draw';
+    const tol = 0.032; // handle hit radius in normalized coords
+    const x1 = roi.x, y1 = roi.y, x2 = roi.x + roi.w, y2 = roi.y + roi.h;
+    const nearL = Math.abs(pt.x - x1) <= tol;
+    const nearR = Math.abs(pt.x - x2) <= tol;
+    const nearT = Math.abs(pt.y - y1) <= tol;
+    const nearB = Math.abs(pt.y - y2) <= tol;
+    const inX = pt.x >= x1 - tol && pt.x <= x2 + tol;
+    const inY = pt.y >= y1 - tol && pt.y <= y2 + tol;
+
+    if (nearL && nearT) return 'nw';
+    if (nearR && nearT) return 'ne';
+    if (nearL && nearB) return 'sw';
+    if (nearR && nearB) return 'se';
+    if (nearT && inX) return 'n';
+    if (nearB && inX) return 's';
+    if (nearL && inY) return 'w';
+    if (nearR && inY) return 'e';
+    if (pt.x >= x1 && pt.x <= x2 && pt.y >= y1 && pt.y <= y2) return 'move';
+    return 'draw';
+  }
+
+  function cursorForAction(act) {
+    switch (act) {
+      case 'nw': case 'se': return 'nwse-resize';
+      case 'ne': case 'sw': return 'nesw-resize';
+      case 'n':  case 's':  return 'ns-resize';
+      case 'w':  case 'e':  return 'ew-resize';
+      case 'move': return 'move';
+      default: return 'crosshair';
+    }
+  }
+
+  videoBox.addEventListener('mousemove', (ev) => {
+    if (!camRunning || dragAction) return;
+    const pt = getNormCoords(ev);
+    const act = hitTestRoi(pt, getCurrentRoi());
+    videoBox.style.cursor = cursorForAction(act);
+  });
+
+  videoBox.addEventListener('mousedown', (ev) => {
+    if (!camRunning) return;
+    const pt = getNormCoords(ev);
+    const curRoi = getCurrentRoi();
+    dragAction = hitTestRoi(pt, curRoi);
+    dragStart = pt;
+    dragOrigRoi = { ...curRoi };
+
+    // Copy current Auto ROI into Manual ROI so user edits it directly without starting over
+    if (config.roiMode !== 'manual') {
+      config.manualRoi = { ...curRoi };
+      config.roiMode = 'manual';
+      roiModeEl.value = 'manual';
+      showToast('Selezione bloccata in Box Manuale');
+    }
+  });
+
+  window.addEventListener('mousemove', (ev) => {
+    if (!dragAction || !dragStart || !dragOrigRoi) return;
+    const cur = getNormCoords(ev);
+    const minSz = 0.08;
+    const o = dragOrigRoi;
+
+    if (dragAction === 'move') {
+      const dx = cur.x - dragStart.x;
+      const dy = cur.y - dragStart.y;
+      const nx = Math.max(0, Math.min(1 - o.w, o.x + dx));
+      const ny = Math.max(0, Math.min(1 - o.h, o.y + dy));
+      config.manualRoi = { x: nx, y: ny, w: o.w, h: o.h };
+      return;
+    }
+
+    if (dragAction === 'draw') {
+      const x = Math.min(dragStart.x, cur.x);
+      const y = Math.min(dragStart.y, cur.y);
+      const w = Math.max(minSz, Math.abs(cur.x - dragStart.x));
+      const h = Math.max(minSz, Math.abs(cur.y - dragStart.y));
+      config.manualRoi = {
+        x: Math.min(x, 1 - minSz),
+        y: Math.min(y, 1 - minSz),
+        w: Math.min(w, 1 - Math.min(x, 1 - minSz)),
+        h: Math.min(h, 1 - Math.min(y, 1 - minSz)),
+      };
+      return;
+    }
+
+    let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+    if (dragAction.includes('w')) x1 = Math.max(0, Math.min(x2 - minSz, cur.x));
+    if (dragAction.includes('e')) x2 = Math.min(1, Math.max(x1 + minSz, cur.x));
+    if (dragAction.includes('n')) y1 = Math.max(0, Math.min(y2 - minSz, cur.y));
+    if (dragAction.includes('s')) y2 = Math.min(1, Math.max(y1 + minSz, cur.y));
+    config.manualRoi = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (dragAction) {
+      dragAction = null;
+      dragStart = null;
+      dragOrigRoi = null;
+      engine.reset();
+      saveConfigNow();
+    }
+  });
+
+  // Button & Input listeners
+  toggleCamBtn.addEventListener('click', () => {
+    if (camRunning) stopCamera();
+    else startCamera();
+  });
+
+  refreshCamsBtn.addEventListener('click', enumerateCameras);
+
+  cameraSelect.addEventListener('change', () => {
+    config.deviceId = cameraSelect.value;
+    const opt = cameraSelect.options[cameraSelect.selectedIndex];
+    if (opt && opt.textContent) config.deviceLabel = opt.textContent;
+    saveConfigNow();
+    if (camRunning) {
+      stopCamera();
+      startCamera();
+    }
+  });
+
+  mirrorChk.addEventListener('change', () => {
+    config.mirror = mirrorChk.checked;
+    saveConfigNow();
+  });
+
+  roiModeEl.addEventListener('change', () => {
+    if (roiModeEl.value === 'manual' && config.roiMode === 'auto' && lastResult && lastResult.roi) {
+      config.manualRoi = { ...lastResult.roi };
+    }
+    config.roiMode = roiModeEl.value;
+    engine.reset();
+    saveConfigNow();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    engine.reset();
+    showToast('Calibrazione azzerata');
+  });
+
+  demoBtn.addEventListener('click', () => {
+    if (demoMode) stopDemo();
+    else startDemo();
+  });
+
+  copyUrlBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(overlayUrlInput.value);
+      showToast('URL Overlay copiato!');
+    } catch (_) {
+      overlayUrlInput.select();
+      document.execCommand('copy');
+      showToast('URL Overlay copiato!');
+    }
+  });
+
+  let overlayPreviewWin = null;
+
+  function closeOverlayPreview() {
+    try {
+      if (overlayPreviewWin && !overlayPreviewWin.closed) {
+        overlayPreviewWin.close();
+      }
+    } catch (_) {}
+    overlayPreviewWin = null;
+  }
+
+  openOverlayBtn.addEventListener('click', () => {
+    overlayPreviewWin = window.open(overlayUrlInput.value + '?preview=1', 'CamHeartRateOverlayPreview', 'width=460,height=160');
+  });
+
+  function pushSettingsNow() {
+    saveConfigDebounced();
+    pushPulse(lastResult || {
+      bpm: 0, rawBpm: 0, quality: 0, bufferPct: 0,
+      status: 'waiting', faceDetected: false, wave: 0, beat: false,
+    });
+  }
+
+  styleSelect.addEventListener('change', () => {
+    config.style = styleSelect.value;
+    pushSettingsNow();
+  });
+  showEcgChk.addEventListener('change', () => {
+    config.showEcg = showEcgChk.checked;
+    pushSettingsNow();
+  });
+  showQualityChk.addEventListener('change', () => {
+    config.showQuality = showQualityChk.checked;
+    pushSettingsNow();
+  });
+  hideOnCloseChk.addEventListener('change', () => {
+    config.hideOnClose = hideOnCloseChk.checked;
+    pushSettingsNow();
+  });
+  autoStartCamChk.addEventListener('change', () => {
+    config.autoStartCam = autoStartCamChk.checked;
+    saveConfigNow();
+  });
+  alertBpmRange.addEventListener('input', () => {
+    config.alertBpm = Number(alertBpmRange.value);
+    alertBpmVal.textContent = String(config.alertBpm);
+    pushSettingsNow();
+  });
+  smoothRange.addEventListener('input', () => {
+    config.smoothing = Number(smoothRange.value) / 100;
+    smoothVal.textContent = (100 - Number(smoothRange.value)) + '%';
+    engine.setOptions(config);
+    saveConfigDebounced();
+  });
+
+  shutdownBtn.addEventListener('click', async () => {
+    closeOverlayPreview();
+    await saveConfigNow();
+    stopCamera();
+    stopDemo();
+    try {
+      await fetch('/api/shutdown', { method: 'POST' });
+    } catch (_) {}
+    window.close();
+  });
+
+  window.addEventListener('pagehide', () => {
+    closeOverlayPreview();
+    try {
+      navigator.sendBeacon('/api/config', JSON.stringify(config, null, 2));
+      navigator.sendBeacon('/api/panel-closed', '{}');
+    } catch (_) {}
+  });
+
+  // Init
+  initPicoFaceDetector();
+  loadConfig().then(async () => {
+    await enumerateCameras();
+    pushSettingsNow();
+    if (config.autoStartCam && (config.deviceId || cameraSelect.value)) {
+      startCamera(true);
+    }
+  });
+})();
+</script>
+</body>
+</html>
