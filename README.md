@@ -1,6 +1,13 @@
-# CamHeartRate OBS v1.0
+<p align="center">
+  <img src="web/icon.png" alt="CamHeartRate OBS" width="128" height="128" />
+</p>
 
-**Webcam-based rPPG heart rate monitor & transparent OBS Studio overlay** — zero external hardware, zero installation required (portable Windows `.exe`).
+<h1 align="center">CamHeartRate OBS v1.0</h1>
+
+<p align="center">
+  <strong>Webcam-based rPPG heart rate monitor &amp; transparent OBS Studio overlay</strong><br/>
+  Zero external hardware • Zero installation required (portable Windows <code>.exe</code>)
+</p>
 
 Uses **rPPG (remote Photoplethysmography)** with the **POS (Plane-Orthogonal-to-Skin)** algorithm, zero-phase bandpass filtering, and 2048-point FFT to estimate your heart rate directly from your webcam or **OBS Virtual Camera**, plus an offline grayscale **Pico.js** face tracker that works even in low light.
 
