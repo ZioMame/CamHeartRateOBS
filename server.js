@@ -92,6 +92,25 @@ let latestPulse = JSON.stringify({
 const sseClients = new Set();
 let shutdownTimer = null;
 let activePanelId = '';
+let uiChildPid = null;
+
+function killIsolatedUiProcess() {
+  if (!uiChildPid) return;
+  const pid = uiChildPid;
+  uiChildPid = null;
+  try {
+    spawn('taskkill', ['/PID', String(pid), '/T', '/F'], {
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+  } catch (_) {}
+}
+
+function exitCleanly() {
+  broadcastOffline();
+  killIsolatedUiProcess();
+  setTimeout(() => process.exit(0), 200);
+}
 
 function broadcastOffline() {
   broadcastPulse(JSON.stringify({
@@ -125,7 +144,7 @@ function scheduleShutdownIfClosed(panelId) {
   broadcastOffline();
   if (shutdownTimer) clearTimeout(shutdownTimer);
   shutdownTimer = setTimeout(() => {
-    process.exit(0);
+    exitCleanly();
   }, 1500);
 }
 
@@ -168,6 +187,11 @@ function launchUiWindow(url) {
     'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   ];
 
+  const profileDir = path.join(configDir, 'edge-profile');
+  try {
+    fs.mkdirSync(profileDir, { recursive: true });
+  } catch (_) {}
+
   for (const exe of candidates) {
     if (fs.existsSync(exe)) {
       try {
@@ -175,13 +199,22 @@ function launchUiWindow(url) {
           exe,
           [
             `--app=${url}`,
+            `--user-data-dir=${profileDir}`,
+            '--disable-background-mode',
+            '--no-first-run',
+            '--no-default-browser-check',
             '--window-size=1080,780',
             '--disable-background-timer-throttling',
             '--disable-renderer-backgrounding',
           ],
-          { detached: true, stdio: 'ignore', windowsHide: true }
+          { stdio: 'ignore', windowsHide: true }
         );
-        child.unref();
+        uiChildPid = child.pid;
+        child.on('exit', () => {
+          uiChildPid = null;
+          broadcastOffline();
+          setTimeout(() => process.exit(0), 250);
+        });
         return;
       } catch (_) {}
     }
@@ -358,9 +391,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (method === 'POST' && urlPath === '/api/shutdown') {
-    broadcastOffline();
     send(res, 200, 'application/json', '{"ok":true}');
-    setTimeout(() => process.exit(0), 150);
+    exitCleanly();
     return;
   }
 
