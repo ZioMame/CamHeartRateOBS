@@ -1277,13 +1277,21 @@
     window.close();
   });
 
-  window.addEventListener('pagehide', () => {
+  function releaseAllOnClose() {
     closeOverlayPreview();
+    if (mediaStream) {
+      try { mediaStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+      mediaStream = null;
+    }
+    try { worker.postMessage('stop'); } catch (_) {}
     try {
       navigator.sendBeacon('/api/config', JSON.stringify(config, null, 2));
       navigator.sendBeacon('/api/panel-closed', JSON.stringify({ panelId: PANEL_ID }));
     } catch (_) {}
-  });
+  }
+
+  window.addEventListener('beforeunload', releaseAllOnClose);
+  window.addEventListener('pagehide', releaseAllOnClose);
 
   // Init
   initPicoFaceDetector();
