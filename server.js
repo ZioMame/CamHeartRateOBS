@@ -150,7 +150,7 @@ function broadcastPulse(payloadStr) {
   }
 }
 
-// Keep-alive ping for SSE clients
+// Keep-alive ping for SSE clients (named event so overlay watchdog knows connection is alive)
 setInterval(() => {
   for (const res of sseClients) {
     if (res.writableEnded || res.destroyed) {
@@ -158,12 +158,12 @@ setInterval(() => {
       continue;
     }
     try {
-      res.write(': ping\n\n');
+      res.write('event: ping\ndata: {}\n\n');
     } catch (_) {
       sseClients.delete(res);
     }
   }
-}, 10000).unref();
+}, 3000).unref();
 
 function launchUiWindow(url) {
   const candidates = [
@@ -187,6 +187,8 @@ function launchUiWindow(url) {
             `--app=${url}`,
             `--user-data-dir=${profileDir}`,
             '--disable-background-mode',
+            '--disable-backgrounding-occluded-windows',
+            '--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling',
             '--no-first-run',
             '--no-default-browser-check',
             '--window-size=1080,780',
