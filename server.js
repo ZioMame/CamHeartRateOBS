@@ -92,23 +92,9 @@ let latestPulse = JSON.stringify({
 const sseClients = new Set();
 let shutdownTimer = null;
 let activePanelId = '';
-let uiChildPid = null;
-
-function killIsolatedUiProcess() {
-  if (!uiChildPid) return;
-  const pid = uiChildPid;
-  uiChildPid = null;
-  try {
-    spawn('taskkill', ['/PID', String(pid), '/T', '/F'], {
-      stdio: 'ignore',
-      windowsHide: true,
-    });
-  } catch (_) {}
-}
 
 function exitCleanly() {
   broadcastOffline();
-  killIsolatedUiProcess();
   setTimeout(() => process.exit(0), 200);
 }
 
@@ -207,14 +193,9 @@ function launchUiWindow(url) {
             '--disable-background-timer-throttling',
             '--disable-renderer-backgrounding',
           ],
-          { stdio: 'ignore' }
+          { detached: true, stdio: 'ignore' }
         );
-        uiChildPid = child.pid;
-        child.on('exit', () => {
-          uiChildPid = null;
-          broadcastOffline();
-          setTimeout(() => process.exit(0), 250);
-        });
+        child.unref();
         return;
       } catch (_) {}
     }
