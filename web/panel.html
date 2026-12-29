@@ -488,6 +488,7 @@
 <script src="/rppg.js"></script>
 <script>
 (function() {
+  const PANEL_ID = '__PANEL_ID__';
   const video = document.getElementById('camVideo');
   const previewCanvas = document.getElementById('previewCanvas');
   const pCtx = previewCanvas.getContext('2d');
@@ -854,6 +855,7 @@
 
   function pushPulse(res) {
     const payload = {
+      panelId: PANEL_ID,
       bpm: res.bpm,
       rawBpm: res.rawBpm,
       quality: res.quality,
@@ -1279,7 +1281,7 @@
     closeOverlayPreview();
     try {
       navigator.sendBeacon('/api/config', JSON.stringify(config, null, 2));
-      navigator.sendBeacon('/api/panel-closed', '{}');
+      navigator.sendBeacon('/api/panel-closed', JSON.stringify({ panelId: PANEL_ID }));
     } catch (_) {}
   });
 
