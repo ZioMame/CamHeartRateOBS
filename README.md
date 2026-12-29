@@ -6,22 +6,10 @@
 
 <p align="center">
   <strong>Webcam-based rPPG heart rate monitor &amp; transparent OBS Studio overlay</strong><br/>
-  Zero external hardware • Available as <strong>Windows Desktop Installer</strong> (with auto-updates &amp; System Tray) or <strong>Portable <code>.exe</code></strong>
+  Zero external hardware • Zero installation required (portable Windows <code>.exe</code>)
 </p>
 
 Uses **rPPG (remote Photoplethysmography)** with the **POS (Plane-Orthogonal-to-Skin)** algorithm, zero-phase bandpass filtering, and 2048-point FFT to estimate your heart rate directly from your webcam or **OBS Virtual Camera**, plus an offline grayscale **Pico.js** face tracker that works even in low light.
-
-## Download
-
-Get the latest release from the [Releases](https://github.com/ZioMame/CamHeartRateOBS/releases/latest) page:
-
-- **Windows Installer (Recommended)** — `CamHeartRateOBS-Setup-1.0.0.exe`
-  - Standalone native desktop window (no Edge/Chrome required).
-  - System Tray icon with live BPM tooltip & background monitoring while gaming fullscreen.
-  - Optional **Start with Windows** (minimized to tray).
-  - Built-in **automatic updates** via GitHub Releases & full Windows uninstaller.
-- **Portable Edition** — `CamHeartRateOBS.v1.0.exe`
-  - Single standalone `.exe`, zero installation required.
 
 ## Features
 
@@ -47,7 +35,7 @@ Get the latest release from the [Releases](https://github.com/ZioMame/CamHeartRa
 
 ## OBS Studio Setup
 
-1. Install and launch **CamHeartRate OBS** (or run the portable `CamHeartRateOBS.v1.0.exe`).
+1. Launch `CamHeartRateOBS v1.0.exe` (or run `npm start`).
 2. Select your webcam — if your camera is already in use by OBS, start **OBS Virtual Camera** in OBS and select it in the app.
 3. Click **Copia URL** (`http://127.0.0.1:8765/overlay`).
 4. In OBS, add a **Browser Source**:
@@ -62,6 +50,16 @@ Requires **Node.js 20+**.
 ```bash
 npm start
 ```
+
+## Building the Portable Windows `.exe`
+
+Requires **Node.js 26+** (uses native `node --build-sea`) on Windows PowerShell:
+
+```powershell
+npm run build
+```
+
+This generates `dist/CamHeartRateOBS v1.0.exe` with all assets, custom icon, and GUI subsystem (no terminal window).
 
 ## Disclaimer & Tips
 
