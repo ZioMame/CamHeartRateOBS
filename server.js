@@ -207,7 +207,7 @@ function launchUiWindow(url) {
             '--disable-background-timer-throttling',
             '--disable-renderer-backgrounding',
           ],
-          { stdio: 'ignore', windowsHide: true }
+          { stdio: 'ignore' }
         );
         uiChildPid = child.pid;
         child.on('exit', () => {
