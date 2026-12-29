@@ -35,6 +35,9 @@ Uses **rPPG (remote Photoplethysmography)** with the **POS (Plane-Orthogonal-to-
 
 ## OBS Studio Setup
 
+> [!TIP]
+> **Using only one webcam?** On Windows, a physical webcam cannot be opened by OBS Studio and another app at the same time. If you only have one camera, click **Start Virtual Camera** in OBS Studio and select **OBS Virtual Camera** inside CamHeartRate OBS!
+
 1. Launch `CamHeartRateOBS v1.0.exe` (or run `npm start`).
 2. Select your webcam — if your camera is already in use by OBS, start **OBS Virtual Camera** in OBS and select it in the app.
 3. Click **Copia URL** (`http://127.0.0.1:8765/overlay`).
