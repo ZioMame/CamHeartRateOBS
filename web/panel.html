@@ -104,7 +104,11 @@
     cursor: crosshair;
   }
   video#camVideo {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0.01;
+    pointer-events: none;
   }
   canvas#previewCanvas {
     width: 100%;
@@ -566,6 +570,7 @@
   const picoGrayBuf = new Uint8Array(160 * 120);
   let lastPicoBox = null;
   let lastPicoSeenTime = 0;
+  let lastPicoRunTime = 0;
 
   async function initPicoFaceDetector() {
     try {
@@ -853,7 +858,10 @@
     });
   }
 
+  let pushInFlight = false;
   function pushPulse(res) {
+    if (pushInFlight) return;
+    pushInFlight = true;
     const payload = {
       panelId: PANEL_ID,
       bpm: res.bpm,
@@ -870,11 +878,17 @@
       hideOnClose: !!config.hideOnClose,
       alertBpm: config.alertBpm,
     };
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 1200) : null;
     fetch('/api/pulse', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-    }).catch(() => {});
+      signal: controller ? controller.signal : undefined,
+    }).catch(() => {}).finally(() => {
+      if (timeoutId) clearTimeout(timeoutId);
+      pushInFlight = false;
+    });
   }
 
   function drawWave() {
@@ -967,58 +981,71 @@
 
     const imgData = procCtx.getImageData(0, 0, procCanvas.width, procCanvas.height);
     const picoActive = !!(picoClassifyRegion && picoUpdateMemory);
-    const detectedFace = config.roiMode === 'auto' ? detectFaceWithPico(imgData, now) : null;
+    // Run Pico face detection at ~10 Hz (every ~95 ms) to save CPU while gaming
+    let detectedFace = lastPicoBox;
+    if (config.roiMode === 'auto') {
+      if ((now - lastPicoRunTime) >= 95) {
+        lastPicoRunTime = now;
+        detectedFace = detectFaceWithPico(imgData, now);
+      } else if (!lastPicoBox || (now - lastPicoSeenTime) >= 3500) {
+        detectedFace = null;
+      }
+    } else {
+      detectedFace = null;
+    }
     const res = engine.processFrame(imgData, now, config.roiMode, config.manualRoi, detectedFace, picoActive);
     lastResult = res;
 
-    // 2. Render preview canvas with ROI box
-    const pw = previewCanvas.width;
-    const ph = previewCanvas.height;
-    pCtx.save();
-    if (mirrorChk.checked) {
-      pCtx.translate(pw, 0);
-      pCtx.scale(-1, 1);
-    }
-    pCtx.drawImage(video, 0, 0, pw, ph);
-    pCtx.restore();
-
-    if (res.roi) {
-      const rx = res.roi.x * pw;
-      const ry = res.roi.y * ph;
-      const rw = res.roi.w * pw;
-      const rh = res.roi.h * ph;
-
-      pCtx.strokeStyle = res.faceDetected ? '#22c55e' : '#ef4444';
-      pCtx.lineWidth = 3;
-      pCtx.strokeRect(rx, ry, rw, rh);
-
-      pCtx.fillStyle = res.faceDetected ? 'rgba(34, 197, 94, 0.14)' : 'rgba(239, 68, 68, 0.14)';
-      pCtx.fillRect(rx, ry, rw, rh);
-
-      pCtx.fillStyle = res.faceDetected ? '#22c55e' : '#ef4444';
-      pCtx.font = 'bold 13px Segoe UI, sans-serif';
-      const label = config.roiMode === 'manual' ? 'ROI MANUALE (trascina/ridimensiona)' : 'AUTO ROI (trascina per modificare)';
-      pCtx.fillText(label, rx + 6, Math.max(16, ry - 6));
-
-      // Draw crisp resize handles on corners and edges
-      const handleColor = res.faceDetected ? '#22c55e' : '#ef4444';
-      const handles = [
-        [rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh],
-        [rx + rw / 2, ry], [rx + rw / 2, ry + rh], [rx, ry + rh / 2], [rx + rw, ry + rh / 2],
-      ];
-      pCtx.fillStyle = '#ffffff';
-      pCtx.strokeStyle = handleColor;
-      pCtx.lineWidth = 2;
-      for (const [hx, hy] of handles) {
-        pCtx.fillRect(hx - 5, hy - 5, 10, 10);
-        pCtx.strokeRect(hx - 5, hy - 5, 10, 10);
+    // 2. Render preview canvas & stats only when window is visible (saves GPU/CPU during fullscreen gaming)
+    if (!document.hidden) {
+      const pw = previewCanvas.width;
+      const ph = previewCanvas.height;
+      pCtx.save();
+      if (mirrorChk.checked) {
+        pCtx.translate(pw, 0);
+        pCtx.scale(-1, 1);
       }
+      pCtx.drawImage(video, 0, 0, pw, ph);
+      pCtx.restore();
+
+      if (res.roi) {
+        const rx = res.roi.x * pw;
+        const ry = res.roi.y * ph;
+        const rw = res.roi.w * pw;
+        const rh = res.roi.h * ph;
+
+        pCtx.strokeStyle = res.faceDetected ? '#22c55e' : '#ef4444';
+        pCtx.lineWidth = 3;
+        pCtx.strokeRect(rx, ry, rw, rh);
+
+        pCtx.fillStyle = res.faceDetected ? 'rgba(34, 197, 94, 0.14)' : 'rgba(239, 68, 68, 0.14)';
+        pCtx.fillRect(rx, ry, rw, rh);
+
+        pCtx.fillStyle = res.faceDetected ? '#22c55e' : '#ef4444';
+        pCtx.font = 'bold 13px Segoe UI, sans-serif';
+        const label = config.roiMode === 'manual' ? 'ROI MANUALE (trascina/ridimensiona)' : 'AUTO ROI (trascina per modificare)';
+        pCtx.fillText(label, rx + 6, Math.max(16, ry - 6));
+
+        // Draw crisp resize handles on corners and edges
+        const handleColor = res.faceDetected ? '#22c55e' : '#ef4444';
+        const handles = [
+          [rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh],
+          [rx + rw / 2, ry], [rx + rw / 2, ry + rh], [rx, ry + rh / 2], [rx + rw, ry + rh / 2],
+        ];
+        pCtx.fillStyle = '#ffffff';
+        pCtx.strokeStyle = handleColor;
+        pCtx.lineWidth = 2;
+        for (const [hx, hy] of handles) {
+          pCtx.fillRect(hx - 5, hy - 5, 10, 10);
+          pCtx.strokeRect(hx - 5, hy - 5, 10, 10);
+        }
+      }
+
+      updateStatsUI(res);
     }
 
-    updateStatsUI(res);
-
-    // Push telemetry to Rust server -> OBS overlays (~12.5 Hz)
-    if (now - lastPushTime >= 80) {
+    // Push telemetry to server -> OBS overlays (~10 Hz, non-overlapping)
+    if (now - lastPushTime >= 100) {
       lastPushTime = now;
       pushPulse(res);
     }
