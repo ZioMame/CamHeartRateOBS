@@ -91,7 +91,7 @@ let latestPulse = JSON.stringify({
 
 const sseClients = new Set();
 let shutdownTimer = null;
-let closingRequested = false;
+let activePanelId = '';
 
 function broadcastOffline() {
   broadcastPulse(JSON.stringify({
@@ -112,15 +112,16 @@ function broadcastOffline() {
 }
 
 function cancelPendingShutdown() {
-  closingRequested = false;
   if (shutdownTimer) {
     clearTimeout(shutdownTimer);
     shutdownTimer = null;
   }
 }
 
-function scheduleShutdownIfClosed() {
-  closingRequested = true;
+function scheduleShutdownIfClosed(panelId) {
+  if (panelId && activePanelId && panelId !== activePanelId) {
+    return; // Ignore stale/older panel window closing
+  }
   broadcastOffline();
   if (shutdownTimer) clearTimeout(shutdownTimer);
   shutdownTimer = setTimeout(() => {
@@ -241,7 +242,10 @@ const server = http.createServer(async (req, res) => {
 
   if (method === 'GET' && (urlPath === '/' || urlPath === '/panel')) {
     cancelPendingShutdown();
-    const html = PANEL_HTML.replace(/__PORT__/g, String(activePort));
+    activePanelId = String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8);
+    const html = PANEL_HTML
+      .replace(/__PORT__/g, String(activePort))
+      .replace(/__PANEL_ID__/g, activePanelId);
     send(res, 200, 'text/html; charset=utf-8', html);
     return;
   }
@@ -297,13 +301,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (method === 'POST' && urlPath === '/api/pulse') {
-    if (closingRequested) {
-      send(res, 200, 'application/json', '{"ok":true}');
-      return;
-    }
     try {
       const body = await readBody(req);
       if (body.trim().startsWith('{')) {
+        const parsed = JSON.parse(body);
+        if (parsed.panelId && activePanelId && parsed.panelId !== activePanelId) {
+          send(res, 200, 'application/json', '{"ok":true,"ignored":true}');
+          return;
+        }
+        cancelPendingShutdown();
         broadcastPulse(body);
         send(res, 200, 'application/json', '{"ok":true}');
         return;
@@ -314,7 +320,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (method === 'POST' && urlPath === '/api/panel-closed') {
-    scheduleShutdownIfClosed();
+    let pid = '';
+    try {
+      const body = await readBody(req);
+      const parsed = JSON.parse(body);
+      if (parsed && parsed.panelId) pid = String(parsed.panelId);
+    } catch (_) {}
+    scheduleShutdownIfClosed(pid);
     send(res, 200, 'application/json', '{"ok":true}');
     return;
   }
