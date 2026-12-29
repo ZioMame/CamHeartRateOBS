@@ -1,5 +1,8 @@
 'use strict';
 
+process.on('uncaughtException', () => {});
+process.on('unhandledRejection', () => {});
+
 const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -129,6 +132,10 @@ function broadcastPulse(payloadStr) {
   latestPulse = payloadStr;
   const chunk = `data: ${payloadStr.replace(/\r?\n/g, ' ')}\n\n`;
   for (const res of sseClients) {
+    if (res.writableEnded || res.destroyed) {
+      sseClients.delete(res);
+      continue;
+    }
     try {
       res.write(chunk);
     } catch (_) {
@@ -140,6 +147,10 @@ function broadcastPulse(payloadStr) {
 // Keep-alive ping for SSE clients
 setInterval(() => {
   for (const res of sseClients) {
+    if (res.writableEnded || res.destroyed) {
+      sseClients.delete(res);
+      continue;
+    }
     try {
       res.write(': ping\n\n');
     } catch (_) {
@@ -320,9 +331,17 @@ const server = http.createServer(async (req, res) => {
       'Connection': 'keep-alive',
       'Access-Control-Allow-Origin': '*',
     });
-    res.write(`data: ${latestPulse.replace(/\r?\n/g, ' ')}\n\n`);
-    sseClients.add(res);
-    req.on('close', () => sseClients.delete(res));
+    const cleanup = () => sseClients.delete(res);
+    res.on('error', cleanup);
+    res.on('close', cleanup);
+    req.on('error', cleanup);
+    req.on('close', cleanup);
+    try {
+      res.write(`data: ${latestPulse.replace(/\r?\n/g, ' ')}\n\n`);
+      sseClients.add(res);
+    } catch (_) {
+      sseClients.delete(res);
+    }
     return;
   }
 
