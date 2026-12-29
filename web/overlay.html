@@ -643,20 +643,72 @@
     statusTextEl.textContent = 'App chiusa';
   }
 
+  let es = null;
+  let lastSseActivity = performance.now();
+  let offlineGraceTimer = null;
+
+  function clearOfflineGrace() {
+    if (offlineGraceTimer) {
+      clearTimeout(offlineGraceTimer);
+      offlineGraceTimer = null;
+    }
+  }
+
   function connectSSE() {
-    const es = new EventSource('/api/events');
+    if (es) {
+      try { es.close(); } catch (_) {}
+      es = null;
+    }
+    es = new EventSource('/api/events');
+    es.onopen = () => {
+      lastSseActivity = performance.now();
+      clearOfflineGrace();
+    };
+    es.addEventListener('ping', () => {
+      lastSseActivity = performance.now();
+      clearOfflineGrace();
+    });
     es.onmessage = (ev) => {
+      lastSseActivity = performance.now();
+      clearOfflineGrace();
       try {
         const data = JSON.parse(ev.data);
         updateUI(data);
       } catch (_) {}
     };
     es.onerror = () => {
-      es.close();
-      setOfflineState();
-      setTimeout(connectSSE, 1500);
+      if (es) {
+        try { es.close(); } catch (_) {}
+        es = null;
+      }
+      // Don't flicker offline on a brief 1-second blip; wait 3.5s before showing offline
+      if (!offlineGraceTimer) {
+        offlineGraceTimer = setTimeout(() => {
+          offlineGraceTimer = null;
+          setOfflineState();
+        }, 3500);
+      }
+      setTimeout(connectSSE, 1200);
     };
   }
+
+  // Watchdog: if SSE silently stalls in OBS CEF (> 7s with no data or ping), force reconnect + poll /api/latest
+  setInterval(() => {
+    const idleMs = performance.now() - lastSseActivity;
+    if (idleMs > 7000) {
+      fetch('/api/latest', { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d) {
+            lastSseActivity = performance.now();
+            clearOfflineGrace();
+            updateUI(d);
+          }
+        })
+        .catch(() => {});
+      connectSSE();
+    }
+  }, 3500);
 
   applyStyle(currentStyle);
   connectSSE();
