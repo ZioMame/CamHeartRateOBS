@@ -324,6 +324,22 @@
     pointer-events: none;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
+
+  .update-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 1180px;
+    margin: 0 auto 14px auto;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(227, 62, 43, 0.2), rgba(22, 163, 74, 0.16));
+    border: 1px solid rgba(227, 62, 43, 0.5);
+    font-size: 13px;
+  }
+  .update-banner.show { display: flex; }
+  .update-banner-actions { display: flex; gap: 8px; align-items: center; }
 </style>
 </head>
 <body>
@@ -331,13 +347,21 @@
     <div class="brand">
       <img src="/icon.png" alt="CamHeartRate OBS" width="40" height="40" style="border-radius:10px;display:block;box-shadow:0 4px 14px rgba(227,62,43,0.4);" />
       <div>
-        <h1>CamHeartRate OBS <span style="font-size:11px;font-weight:600;color:#9ca3af;">Portable v1.0</span></h1>
+        <h1>CamHeartRate OBS <span style="font-size:11px;font-weight:600;color:#9ca3af;">Portable v1.1</span></h1>
         <p>Rilevamento battito cardiaco rPPG via Webcam / OBS Virtual Camera</p>
       </div>
     </div>
     <div class="header-actions">
       <button id="demoBtn" title="Simula battiti realistici per testare l'overlay in OBS">Modalità Demo</button>
       <button id="shutdownBtn" class="danger" title="Spegne il server locale e chiude l'app">Chiudi App</button>
+    </div>
+  </div>
+
+  <div id="updateBanner" class="update-banner">
+    <span id="updateText">Nuova versione disponibile su GitHub!</span>
+    <div class="update-banner-actions">
+      <button id="updateDownloadBtn" class="primary">Scarica aggiornamento</button>
+      <button id="updateDismissBtn" title="Chiudi avviso">✕</button>
     </div>
   </div>
 
@@ -1320,8 +1344,33 @@
   window.addEventListener('beforeunload', releaseAllOnClose);
   window.addEventListener('pagehide', releaseAllOnClose);
 
+  // Check for newer GitHub Release in background (non-blocking)
+  function checkForUpdates() {
+    const banner = document.getElementById('updateBanner');
+    const textEl = document.getElementById('updateText');
+    const dlBtn = document.getElementById('updateDownloadBtn');
+    const dismissBtn = document.getElementById('updateDismissBtn');
+    if (!banner || !textEl || !dlBtn || !dismissBtn) return;
+
+    dismissBtn.addEventListener('click', () => banner.classList.remove('show'));
+
+    fetch('/api/update-check')
+      .then(r => r.ok ? r.json() : null)
+      .then(info => {
+        if (info && info.updateAvailable) {
+          textEl.innerHTML = 'Nuova versione disponibile: <strong>' +
+            (info.latestTag || ('v' + info.latestVersion)) +
+            '</strong> (attuale: v' + info.currentVersion + ')';
+          dlBtn.onclick = () => window.open(info.releaseUrl || info.downloadUrl, '_blank');
+          banner.classList.add('show');
+        }
+      })
+      .catch(() => {});
+  }
+
   // Init
   initPicoFaceDetector();
+  setTimeout(checkForUpdates, 1200);
   loadConfig().then(async () => {
     await enumerateCameras();
     pushSettingsNow();

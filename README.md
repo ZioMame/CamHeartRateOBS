@@ -2,7 +2,7 @@
   <img src="web/icon.png" alt="CamHeartRate OBS" width="128" height="128" />
 </p>
 
-<h1 align="center">CamHeartRate OBS v1.0</h1>
+<h1 align="center">CamHeartRate OBS v1.1</h1>
 
 <p align="center">
   <strong>Webcam-based rPPG heart rate monitor &amp; transparent OBS Studio overlay</strong><br/>
@@ -31,6 +31,7 @@ Uses **rPPG (remote Photoplethysmography)** with the **POS (Plane-Orthogonal-to-
   - Background-safe Web Worker loop keeps analyzing at 30 FPS while gaming fullscreen.
   - Option to automatically hide the overlay in OBS when the app closes.
   - Remembers all settings (`%APPDATA%\CamHeartRateOBS\config.json`), including camera, ROI, style, mirror, and auto-start.
+  - Automatic GitHub update notifications right inside the control panel when a new release is published.
   - Built-in **Demo Mode** for positioning the overlay in OBS without a camera.
 
 ## OBS Studio Setup
@@ -38,7 +39,7 @@ Uses **rPPG (remote Photoplethysmography)** with the **POS (Plane-Orthogonal-to-
 > [!TIP]
 > **Using only one webcam?** On Windows, a physical webcam cannot be opened by OBS Studio and another app at the same time. If you only have one camera, click **Start Virtual Camera** in OBS Studio and select **OBS Virtual Camera** inside CamHeartRate OBS!
 
-1. Launch `CamHeartRateOBS v1.0.exe` (or run `npm start`).
+1. Launch `CamHeartRateOBS v1.1.exe` (or run `npm start`).
 2. Select your webcam — if your camera is already in use by OBS, start **OBS Virtual Camera** in OBS and select it in the app.
 3. Click **Copia URL** (`http://127.0.0.1:8765/overlay`).
 4. In OBS, add a **Browser Source**:
@@ -62,7 +63,7 @@ Requires **Node.js 26+** (uses native `node --build-sea`) on Windows PowerShell:
 npm run build
 ```
 
-This generates `dist/CamHeartRateOBS v1.0.exe` with all assets, custom icon, and GUI subsystem (no terminal window).
+This generates `dist/CamHeartRateOBS v1.1.exe` with all assets, custom icon, and GUI subsystem (no terminal window).
 
 ## Disclaimer & Tips
 

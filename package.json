@@ -1,6 +1,6 @@
 {
   "name": "cam-heartrate-obs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Webcam-based rPPG heart rate monitor and transparent overlay for OBS Studio",
   "main": "server.js",
   "scripts": {

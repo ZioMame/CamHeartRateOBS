@@ -4,10 +4,14 @@ process.on('uncaughtException', () => {});
 process.on('unhandledRejection', () => {});
 
 const http = require('node:http');
+const https = require('node:https');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+
+const APP_VERSION = '1.1';
+const GITHUB_REPO = 'ZioMame/CamHeartRateOBS';
 
 let sea = null;
 try {
@@ -240,6 +244,82 @@ function send(res, status, contentType, body) {
   res.end(body);
 }
 
+function compareVersions(a, b) {
+  const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const da = pa[i] || 0;
+    const db = pb[i] || 0;
+    if (da > db) return 1;
+    if (da < db) return -1;
+  }
+  return 0;
+}
+
+let updateCache = null;
+let updateCacheTime = 0;
+
+function checkGitHubUpdate() {
+  const now = Date.now();
+  if (updateCache && (now - updateCacheTime) < 30 * 60 * 1000) {
+    return Promise.resolve(updateCache);
+  }
+  return new Promise((resolve) => {
+    const fallback = {
+      currentVersion: APP_VERSION,
+      latestVersion: APP_VERSION,
+      updateAvailable: false,
+      releaseUrl: `https://github.com/${GITHUB_REPO}/releases/latest`,
+    };
+    const req = https.get(
+      {
+        hostname: 'api.github.com',
+        path: `/repos/${GITHUB_REPO}/releases/latest`,
+        headers: {
+          'User-Agent': `CamHeartRateOBS/${APP_VERSION}`,
+          'Accept': 'application/vnd.github+json',
+        },
+        timeout: 4000,
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          resolve(fallback);
+          return;
+        }
+        let raw = '';
+        res.on('data', (c) => { raw += c; });
+        res.on('end', () => {
+          try {
+            const data = JSON.parse(raw);
+            const latestTag = String(data.tag_name || '').trim();
+            const latestVer = latestTag.replace(/^v/i, '');
+            const exeAsset = Array.isArray(data.assets)
+              ? data.assets.find(a => a && typeof a.name === 'string' && a.name.toLowerCase().endsWith('.exe'))
+              : null;
+            const result = {
+              currentVersion: APP_VERSION,
+              latestVersion: latestVer || APP_VERSION,
+              latestTag: latestTag || ('v' + APP_VERSION),
+              updateAvailable: !!latestVer && compareVersions(latestVer, APP_VERSION) > 0,
+              releaseUrl: data.html_url || fallback.releaseUrl,
+              downloadUrl: (exeAsset && exeAsset.browser_download_url) || data.html_url || fallback.releaseUrl,
+            };
+            updateCache = result;
+            updateCacheTime = Date.now();
+            resolve(result);
+          } catch (_) {
+            resolve(fallback);
+          }
+        });
+      }
+    );
+    req.on('error', () => resolve(fallback));
+    req.on('timeout', () => { req.destroy(); resolve(fallback); });
+  });
+}
+
 let activePort = Number(config.port) || 8765;
 
 const server = http.createServer(async (req, res) => {
@@ -349,6 +429,12 @@ const server = http.createServer(async (req, res) => {
 
   if (method === 'GET' && urlPath === '/api/latest') {
     send(res, 200, 'application/json; charset=utf-8', latestPulse);
+    return;
+  }
+
+  if (method === 'GET' && urlPath === '/api/update-check') {
+    const info = await checkGitHubUpdate();
+    send(res, 200, 'application/json; charset=utf-8', JSON.stringify(info));
     return;
   }
 

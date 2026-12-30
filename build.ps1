@@ -63,13 +63,13 @@ public static class IconPatcher {
 }
 "@
 
-$exePath = Join-Path $PSScriptRoot "dist\CamHeartRateOBS v1.0.exe"
+$exePath = Join-Path $PSScriptRoot "dist\CamHeartRateOBS v1.1.exe"
 $icoPath = Join-Path $PSScriptRoot "web\icon.ico"
 [IconPatcher]::SetExeIcon($exePath, $icoPath)
 
 node -e "
 const fs = require('fs');
-const p = 'dist/CamHeartRateOBS v1.0.exe';
+const p = 'dist/CamHeartRateOBS v1.1.exe';
 const buf = fs.readFileSync(p);
 const pe = buf.readUInt32LE(0x3C);
 const opt = pe + 24;
