@@ -347,11 +347,19 @@
     <div class="brand">
       <img src="/icon.png" alt="CamHeartRate OBS" width="40" height="40" style="border-radius:10px;display:block;box-shadow:0 4px 14px rgba(227,62,43,0.4);" />
       <div>
-        <h1>CamHeartRate OBS <span style="font-size:11px;font-weight:600;color:#9ca3af;">Portable v1.1</span></h1>
-        <p>Rilevamento battito cardiaco rPPG via Webcam / OBS Virtual Camera</p>
+        <h1>CamHeartRate OBS <span style="font-size:11px;font-weight:600;color:#9ca3af;">Portable v1.2</span></h1>
+        <p data-i18n="subtitle">Rilevamento battito cardiaco rPPG via Webcam / OBS Virtual Camera</p>
       </div>
     </div>
     <div class="header-actions">
+      <select id="langSelect" title="Language / Lingua" style="flex:none;min-width:118px;padding:7px 10px;">
+        <option value="it">🇮🇹 Italiano</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="pt">🇧🇷 Português</option>
+      </select>
       <button id="demoBtn" title="Simula battiti realistici per testare l'overlay in OBS">Modalità Demo</button>
       <button id="shutdownBtn" class="danger" title="Spegne il server locale e chiude l'app">Chiudi App</button>
     </div>
@@ -360,7 +368,7 @@
   <div id="updateBanner" class="update-banner">
     <span id="updateText">Nuova versione disponibile su GitHub!</span>
     <div class="update-banner-actions">
-      <button id="updateDownloadBtn" class="primary">Scarica aggiornamento</button>
+      <button id="updateDownloadBtn" class="primary" data-i18n="updateDownload">Scarica aggiornamento</button>
       <button id="updateDismissBtn" title="Chiudi avviso">✕</button>
     </div>
   </div>
@@ -369,7 +377,7 @@
     <!-- LEFT: CAMERA & ROI -->
     <div class="card">
       <div class="card-title">
-        <span>Sorgente Video &amp; Rilevamento Volto</span>
+        <span data-i18n="cardVideoTitle">Sorgente Video &amp; Rilevamento Volto</span>
         <span id="fpsLabel" style="font-family:Consolas,monospace;font-size:12px;">0 FPS</span>
       </div>
 
@@ -390,27 +398,27 @@
         </div>
         <div id="videoPlaceholder" class="video-placeholder">
           <div style="font-size:28px;">🎥</div>
-          <div>Seleziona la tua Webcam (o <strong>OBS Virtual Camera</strong>) e clicca <strong>Avvia Cam</strong>.</div>
+          <div data-i18n-html="placeholderHtml">Seleziona la tua Webcam (o <strong>OBS Virtual Camera</strong>) e clicca <strong>Avvia Cam</strong>.</div>
         </div>
       </div>
 
       <div class="row" style="justify-content:space-between;">
         <div class="row">
-          <label style="font-size:12px;color:var(--muted);">Modalità ROI:</label>
+          <label data-i18n="roiModeLabel" style="font-size:12px;color:var(--muted);">Modalità ROI:</label>
           <select id="roiMode" style="min-width:140px;flex:none;">
-            <option value="auto">Auto (Traccia viso)</option>
-            <option value="manual">Box Manuale (trascina)</option>
+            <option value="auto" data-i18n="roiAuto">Auto (Traccia viso)</option>
+            <option value="manual" data-i18n="roiManual">Box Manuale (trascina)</option>
           </select>
         </div>
         <div class="row">
           <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;">
-            <input type="checkbox" id="mirrorChk" checked /> Specchia
+            <input type="checkbox" id="mirrorChk" checked /> <span data-i18n="mirrorLabel">Specchia</span>
           </label>
-          <button id="resetBtn">Reset Calibrazione</button>
+          <button id="resetBtn" data-i18n="resetBtn">Reset Calibrazione</button>
         </div>
       </div>
 
-      <div class="tips">
+      <div class="tips" data-i18n-html="tipsHtml">
         <strong>Consigli per letture precise:</strong><br/>
         • Usa una <strong>luce frontale costante</strong> sul viso (evita controluce o luci RGB lampeggianti).<br/>
         • Se la webcam è già in uso da OBS, avvia la <strong>OBS Virtual Camera</strong> in OBS e selezionala qui sopra.<br/>
@@ -422,20 +430,20 @@
     <div style="display:flex;flex-direction:column;gap:16px;">
       <div class="card">
         <div class="card-title">
-          <span>Battito in Tempo Reale</span>
+          <span data-i18n="cardBpmTitle">Battito in Tempo Reale</span>
           <span id="rawBpmLabel" style="font-size:11px;color:var(--muted);">Raw: --</span>
         </div>
 
         <div class="stats-grid">
           <div class="stat-box">
-            <div class="stat-label">Frequenza Stimata</div>
+            <div class="stat-label" data-i18n="statBpmLabel">Frequenza Stimata</div>
             <div class="stat-val">
               <span id="bpmNum">--</span>
               <span class="unit">BPM</span>
             </div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Qualità Segnale</div>
+            <div class="stat-label" data-i18n="statQualityLabel">Qualità Segnale</div>
             <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:4px;">
               <span id="qualityPct" style="font-size:24px;font-weight:800;">0%</span>
               <span id="skinPct" style="font-size:11px;color:var(--muted);">Pelle: 0%</span>
@@ -449,20 +457,20 @@
 
       <div class="card">
         <div class="card-title">
-          <span>Overlay per OBS (Browser Source)</span>
+          <span data-i18n="cardOverlayTitle">Overlay per OBS (Browser Source)</span>
         </div>
 
         <div class="url-box">
           <input id="overlayUrl" type="text" readonly value="http://127.0.0.1:__PORT__/overlay" />
-          <button id="copyUrlBtn" class="primary">Copia URL</button>
-          <button id="openOverlayBtn" title="Apri anteprima overlay">Apri</button>
+          <button id="copyUrlBtn" class="primary" data-i18n="copyUrlBtn">Copia URL</button>
+          <button id="openOverlayBtn" title="Apri anteprima overlay" data-i18n="openOverlayBtn">Apri</button>
         </div>
-        <div style="font-size:11px;color:var(--muted);margin-top:-6px;">
+        <div style="font-size:11px;color:var(--muted);margin-top:-6px;" data-i18n-html="obsHintHtml">
           In OBS: <strong>Aggiungi → Browser</strong> → incolla l'URL • Dimensioni consigliate: <strong>420 × 120</strong>
         </div>
 
         <div class="field">
-          <label for="styleSelect">Stile Overlay</label>
+          <label for="styleSelect" data-i18n="styleLabel">Stile Overlay</label>
           <select id="styleSelect" style="flex:none;width:195px;">
             <option value="ecg">Monitor Medico ECG</option>
             <option value="minimal">Minimale Trasparente</option>
@@ -478,32 +486,32 @@
         </div>
 
         <div class="field">
-          <label for="showEcgChk">Mostra onda ECG nell'overlay</label>
+          <label for="showEcgChk" data-i18n="showEcgLabel">Mostra onda ECG nell'overlay</label>
           <input type="checkbox" id="showEcgChk" checked />
         </div>
 
         <div class="field">
-          <label for="showQualityChk">Mostra stato e qualità segnale</label>
+          <label for="showQualityChk" data-i18n="showQualityLabel">Mostra stato e qualità segnale</label>
           <input type="checkbox" id="showQualityChk" checked />
         </div>
 
         <div class="field">
-          <label for="hideOnCloseChk">Nascondi overlay alla chiusura dell'app</label>
+          <label for="hideOnCloseChk" data-i18n="hideOnCloseLabel">Nascondi overlay alla chiusura dell'app</label>
           <input type="checkbox" id="hideOnCloseChk" />
         </div>
 
         <div class="field">
-          <label for="autoStartCamChk">Avvia cam automaticamente all'apertura</label>
+          <label for="autoStartCamChk" data-i18n="autoStartCamLabel">Avvia cam automaticamente all'apertura</label>
           <input type="checkbox" id="autoStartCamChk" checked />
         </div>
 
         <div class="field">
-          <label for="alertBpmRange">Soglia Allerta Battito Alto: <strong id="alertBpmVal">105</strong> BPM</label>
+          <label for="alertBpmRange"><span data-i18n="alertBpmLabel">Soglia Allerta Battito Alto:</span> <strong id="alertBpmVal">105</strong> BPM</label>
           <input type="range" id="alertBpmRange" min="75" max="150" step="5" value="105" />
         </div>
 
         <div class="field">
-          <label for="smoothRange">Stabilità (Smoothing): <strong id="smoothVal">78%</strong></label>
+          <label for="smoothRange"><span data-i18n="smoothLabel">Stabilità (Smoothing):</span> <strong id="smoothVal">78%</strong></label>
           <input type="range" id="smoothRange" min="10" max="60" step="2" value="22" />
         </div>
       </div>
@@ -512,6 +520,7 @@
 
   <div id="toast" class="toast">Copiato negli appunti!</div>
 
+<script src="/i18n.js"></script>
 <script src="/pico.js"></script>
 <script src="/rppg.js"></script>
 <script>
@@ -540,6 +549,7 @@
   const resetBtn = document.getElementById('resetBtn');
   const demoBtn = document.getElementById('demoBtn');
   const shutdownBtn = document.getElementById('shutdownBtn');
+  const langSelect = document.getElementById('langSelect');
 
   const camDot = document.getElementById('camDot');
   const camStatus = document.getElementById('camStatus');
@@ -566,6 +576,7 @@
 
   let config = {
     port: Number(window.location.port) || 8765,
+    lang: 'it',
     deviceId: '',
     deviceLabel: '',
     mirror: true,
@@ -695,6 +706,36 @@
   `;
   const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' })));
 
+  function t(key, vars) {
+    return window.camhrT ? window.camhrT(config.lang || 'it', key, vars) : key;
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = config.lang || 'it';
+    if (langSelect) langSelect.value = config.lang || 'it';
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      el.innerHTML = t(el.getAttribute('data-i18n-html'));
+    });
+    demoBtn.textContent = demoMode ? t('demoStopBtn') : t('demoBtn');
+    demoBtn.title = t('demoTitle');
+    shutdownBtn.textContent = t('shutdownBtn');
+    shutdownBtn.title = t('shutdownTitle');
+    refreshCamsBtn.title = t('refreshCams');
+    openOverlayBtn.title = t('openOverlayTitle');
+    toggleCamBtn.textContent = camRunning ? t('stopCam') : t('startCam');
+    if (!camRunning && !demoMode) {
+      camStatus.textContent = t('camOff');
+    } else if (demoMode) {
+      camStatus.textContent = t('camDemoActive');
+    }
+    skinPct.textContent = t('skinLabel') + ' ' + ((lastResult && lastResult.skinRatio) || 0) + '%';
+    const dismissBtn = document.getElementById('updateDismissBtn');
+    if (dismissBtn) dismissBtn.title = t('updateDismiss');
+  }
+
   function showToast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
@@ -726,6 +767,8 @@
     const smInt = Math.round((config.smoothing || 0.22) * 100);
     smoothRange.value = Math.max(10, Math.min(60, smInt));
     smoothVal.textContent = (100 - Number(smoothRange.value)) + '%';
+    if (!config.lang) config.lang = 'it';
+    applyLanguage();
     engine.setOptions(config);
   }
 
@@ -818,20 +861,17 @@
       camRunning = true;
       engine.reset();
       videoPlaceholder.style.display = 'none';
-      toggleCamBtn.textContent = 'Ferma Cam';
+      toggleCamBtn.textContent = t('stopCam');
       toggleCamBtn.classList.remove('primary');
       toggleCamBtn.classList.add('danger');
       camDot.className = 'dot live';
-      camStatus.textContent = 'Analisi attiva';
+      camStatus.textContent = t('camActive');
       worker.postMessage('start');
     } catch (err) {
       camDot.className = 'dot err';
-      camStatus.textContent = 'Errore camera';
+      camStatus.textContent = t('camError');
       if (!silent) {
-        alert(
-          'Impossibile aprire la webcam: ' + err.message +
-          '\n\nSe la webcam è già in uso da OBS, avvia la "OBS Virtual Camera" in OBS e selezionala qui.'
-        );
+        alert(t('camErrorAlert', { err: err.message }));
       }
     }
   }
@@ -846,11 +886,11 @@
     video.srcObject = null;
     pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
     videoPlaceholder.style.display = 'flex';
-    toggleCamBtn.textContent = 'Avvia Cam';
+    toggleCamBtn.textContent = t('startCam');
     toggleCamBtn.classList.remove('danger');
     toggleCamBtn.classList.add('primary');
     camDot.className = 'dot';
-    camStatus.textContent = 'Webcam spenta';
+    camStatus.textContent = t('camOff');
     fpsLabel.textContent = '0 FPS';
     pushPulse({
       bpm: 0, rawBpm: 0, quality: 0, bufferPct: 0,
@@ -862,9 +902,9 @@
     if (camRunning) stopCamera();
     demoMode = true;
     demoBtn.classList.add('success');
-    demoBtn.textContent = 'Stop Demo';
+    demoBtn.textContent = t('demoStopBtn');
     camDot.className = 'dot live';
-    camStatus.textContent = 'Modalità Demo attiva';
+    camStatus.textContent = t('camDemoActive');
     worker.postMessage('start');
   }
 
@@ -873,9 +913,9 @@
     demoMode = false;
     worker.postMessage('stop');
     demoBtn.classList.remove('success');
-    demoBtn.textContent = 'Modalità Demo';
+    demoBtn.textContent = t('demoBtn');
     camDot.className = 'dot';
-    camStatus.textContent = 'Webcam spenta';
+    camStatus.textContent = t('camOff');
     pushPulse({
       bpm: 0, rawBpm: 0, quality: 0, bufferPct: 0,
       status: 'waiting', faceDetected: false, wave: 0, beat: false,
@@ -897,6 +937,7 @@
       wave: res.wave,
       beat: res.beat,
       style: config.style,
+      lang: config.lang || 'it',
       showEcg: config.showEcg,
       showQuality: config.showQuality,
       hideOnClose: !!config.hideOnClose,
@@ -943,21 +984,21 @@
     bpmNum.textContent = res.bpm > 0 ? String(res.bpm) : '--';
     rawBpmLabel.textContent = 'Raw: ' + (res.rawBpm > 0 ? res.rawBpm + ' BPM' : '--');
     qualityPct.textContent = (res.quality || 0) + '%';
-    skinPct.textContent = 'Pelle: ' + (res.skinRatio || 0) + '%';
+    skinPct.textContent = t('skinLabel') + ' ' + (res.skinRatio || 0) + '%';
     qualityFill.style.width = (res.quality || 0) + '%';
 
     if (res.status === 'ok') {
       camDot.className = 'dot live';
-      camStatus.textContent = 'Segnale OK (' + res.quality + '%)';
+      camStatus.textContent = t('statusOk', { q: res.quality });
     } else if (res.status === 'calibrating') {
       camDot.className = 'dot warn';
-      camStatus.textContent = 'Calibrazione ' + res.bufferPct + '%...';
+      camStatus.textContent = t('statusCalibrating', { p: res.bufferPct });
     } else if (res.status === 'no_face') {
       camDot.className = 'dot err';
-      camStatus.textContent = 'Volto non rilevato';
+      camStatus.textContent = t('statusNoFace');
     } else if (res.status === 'weak') {
       camDot.className = 'dot warn';
-      camStatus.textContent = 'Segnale debole (resta fermo)';
+      camStatus.textContent = t('statusWeak');
     }
 
     waveHistory.copyWithin(0, 1);
@@ -1047,7 +1088,7 @@
 
         pCtx.fillStyle = res.faceDetected ? '#22c55e' : '#ef4444';
         pCtx.font = 'bold 13px Segoe UI, sans-serif';
-        const label = config.roiMode === 'manual' ? 'ROI MANUALE (trascina/ridimensiona)' : 'AUTO ROI (trascina per modificare)';
+        const label = config.roiMode === 'manual' ? t('roiCanvasManual') : t('roiCanvasAuto');
         pCtx.fillText(label, rx + 6, Math.max(16, ry - 6));
 
         // Draw crisp resize handles on corners and edges
@@ -1157,7 +1198,7 @@
       config.manualRoi = { ...curRoi };
       config.roiMode = 'manual';
       roiModeEl.value = 'manual';
-      showToast('Selezione bloccata in Box Manuale');
+      showToast(t('toastLockedManual'));
     }
   });
 
@@ -1243,7 +1284,7 @@
 
   resetBtn.addEventListener('click', () => {
     engine.reset();
-    showToast('Calibrazione azzerata');
+    showToast(t('toastReset'));
   });
 
   demoBtn.addEventListener('click', () => {
@@ -1254,11 +1295,11 @@
   copyUrlBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(overlayUrlInput.value);
-      showToast('URL Overlay copiato!');
+      showToast(t('toastCopied'));
     } catch (_) {
       overlayUrlInput.select();
       document.execCommand('copy');
-      showToast('URL Overlay copiato!');
+      showToast(t('toastCopied'));
     }
   });
 
@@ -1284,6 +1325,13 @@
       status: 'waiting', faceDetected: false, wave: 0, beat: false,
     });
   }
+
+  langSelect.addEventListener('change', () => {
+    config.lang = langSelect.value;
+    applyLanguage();
+    saveConfigNow();
+    pushSettingsNow();
+  });
 
   styleSelect.addEventListener('change', () => {
     config.style = styleSelect.value;
@@ -1358,9 +1406,9 @@
       .then(r => r.ok ? r.json() : null)
       .then(info => {
         if (info && info.updateAvailable) {
-          textEl.innerHTML = 'Nuova versione disponibile: <strong>' +
+          textEl.innerHTML = t('updateAvail') + ' <strong>' +
             (info.latestTag || ('v' + info.latestVersion)) +
-            '</strong> (attuale: v' + info.currentVersion + ')';
+            '</strong> (' + t('updateCurrent') + ' v' + info.currentVersion + ')';
           dlBtn.onclick = () => window.open(info.releaseUrl || info.downloadUrl, '_blank');
           banner.classList.add('show');
         }

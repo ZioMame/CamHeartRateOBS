@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const GITHUB_REPO = 'ZioMame/CamHeartRateOBS';
 
 let sea = null;
@@ -35,6 +35,7 @@ function loadBinaryAsset(name, fallbackRelPath) {
 const PANEL_HTML = loadAsset('panel.html', 'web/panel.html');
 const OVERLAY_HTML = loadAsset('overlay.html', 'web/overlay.html');
 const RPPG_JS = loadAsset('rppg.js', 'web/rppg.js');
+const I18N_JS = loadAsset('i18n.js', 'web/i18n.js');
 const PICO_JS = loadAsset('pico.js', 'web/pico.js');
 const FACEFINDER_BIN = loadBinaryAsset('facefinder.bin', 'web/facefinder.bin');
 const ICON_PNG = loadBinaryAsset('icon.png', 'web/icon.png');
@@ -42,6 +43,7 @@ const ICON_ICO = loadBinaryAsset('icon.ico', 'web/icon.ico');
 
 const DEFAULT_CONFIG = {
   port: 8765,
+  lang: 'it',
   deviceId: '',
   deviceLabel: '',
   mirror: true,
@@ -87,6 +89,7 @@ let latestPulse = JSON.stringify({
   wave: 0,
   beat: false,
   style: config.style,
+  lang: config.lang || 'it',
   showEcg: config.showEcg,
   showQuality: config.showQuality,
   hideOnClose: !!config.hideOnClose,
@@ -113,6 +116,7 @@ function broadcastOffline() {
     wave: 0,
     beat: false,
     style: config.style,
+    lang: config.lang || 'it',
     showEcg: config.showEcg,
     showQuality: config.showQuality,
     hideOnClose: !!config.hideOnClose,
@@ -353,6 +357,11 @@ const server = http.createServer(async (req, res) => {
 
   if (method === 'GET' && urlPath === '/rppg.js') {
     send(res, 200, 'application/javascript; charset=utf-8', RPPG_JS);
+    return;
+  }
+
+  if (method === 'GET' && urlPath === '/i18n.js') {
+    send(res, 200, 'application/javascript; charset=utf-8', I18N_JS);
     return;
   }
 

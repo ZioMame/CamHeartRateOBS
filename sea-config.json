@@ -1,6 +1,6 @@
 {
   "main": "server.js",
-  "output": "dist/CamHeartRateOBS v1.1.exe",
+  "output": "dist/CamHeartRateOBS v1.2.exe",
   "disableExperimentalSEAWarning": true,
   "useSnapshot": false,
   "useCodeCache": false,
@@ -8,6 +8,7 @@
     "panel.html": "web/panel.html",
     "overlay.html": "web/overlay.html",
     "rppg.js": "web/rppg.js",
+    "i18n.js": "web/i18n.js",
     "pico.js": "web/pico.js",
     "facefinder.bin": "web/facefinder.bin",
     "icon.png": "web/icon.png",

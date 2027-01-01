@@ -392,6 +392,7 @@
     </div>
   </div>
 
+<script src="/i18n.js"></script>
 <script>
 (function() {
   const params = new URLSearchParams(window.location.search);
@@ -414,9 +415,12 @@
   let showEcg = true;
   let showQuality = true;
   let hideOnClose = false;
+  let currentLang = 'it';
   try {
     hideOnClose = localStorage.getItem('camhr_hideOnClose') === '1';
+    currentLang = localStorage.getItem('camhr_lang') || 'it';
   } catch (_) {}
+  const tr = (key, vars) => (window.camhrT ? window.camhrT(currentLang, key, vars) : key);
   let latestWave = 0;
 
   // Rolling ECG buffer
@@ -452,6 +456,12 @@
         localStorage.setItem('camhr_hideOnClose', hideOnClose ? '1' : '0');
       } catch (_) {}
     }
+    if (typeof data.lang === 'string' && data.lang) {
+      currentLang = data.lang;
+      try {
+        localStorage.setItem('camhr_lang', currentLang);
+      } catch (_) {}
+    }
     if (typeof data.alertBpm === 'number') {
       alertBpm = data.alertBpm;
     }
@@ -479,23 +489,23 @@
     statusDotEl.className = 'status-dot';
     if (data.status === 'ok') {
       statusDotEl.classList.add('ok');
-      statusTextEl.textContent = isAlert ? 'BATTITO ALTO!' : ('LIVE • ' + (data.quality || 0) + '%');
+      statusTextEl.textContent = isAlert ? tr('ovHighBpm') : tr('ovLive', { q: data.quality || 0 });
     } else if (data.status === 'demo') {
       statusDotEl.classList.add('ok');
-      statusTextEl.textContent = 'DEMO LIVE';
+      statusTextEl.textContent = tr('ovDemo');
     } else if (data.status === 'calibrating') {
       statusDotEl.classList.add('calibrating');
-      statusTextEl.textContent = 'Calibrazione ' + (data.bufferPct || 0) + '%';
+      statusTextEl.textContent = tr('ovCalibrating', { p: data.bufferPct || 0 });
     } else if (data.status === 'no_face') {
       statusDotEl.classList.add('weak');
-      statusTextEl.textContent = 'Volto non trovato';
+      statusTextEl.textContent = tr('ovNoFace');
     } else if (data.status === 'weak') {
       statusDotEl.classList.add('weak');
-      statusTextEl.textContent = 'Segnale debole';
+      statusTextEl.textContent = tr('ovWeak');
     } else if (data.status === 'offline') {
-      statusTextEl.textContent = 'App chiusa';
+      statusTextEl.textContent = tr('ovOffline');
     } else {
-      statusTextEl.textContent = 'In attesa cam...';
+      statusTextEl.textContent = tr('ovWaiting');
     }
   }
 
@@ -640,7 +650,7 @@
     widgetEl.classList.remove('alert');
     widgetEl.classList.toggle('offline-hidden', hideOnClose);
     statusDotEl.className = 'status-dot';
-    statusTextEl.textContent = 'App chiusa';
+    statusTextEl.textContent = tr('ovOffline');
   }
 
   let es = null;
