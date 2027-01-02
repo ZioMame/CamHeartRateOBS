@@ -1,6 +1,6 @@
 {
   "main": "server.js",
-  "output": "dist/CamHeartRateOBS v1.2.exe",
+  "output": "dist/CamHeartRateOBS v1.3.exe",
   "disableExperimentalSEAWarning": true,
   "useSnapshot": false,
   "useCodeCache": false,

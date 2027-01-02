@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const GITHUB_REPO = 'ZioMame/CamHeartRateOBS';
 
 let sea = null;

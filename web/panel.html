@@ -340,6 +340,66 @@
   }
   .update-banner.show { display: flex; }
   .update-banner-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* Collapsible Hardware Webcam Controls */
+  details.cam-controls {
+    display: none;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+  details.cam-controls.available { display: block; }
+  details.cam-controls summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    color: #e5e7eb;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  details.cam-controls summary::-webkit-details-marker { display: none; }
+  details.cam-controls summary::after {
+    content: '▸';
+    color: var(--muted);
+    transition: transform 0.15s ease;
+  }
+  details.cam-controls[open] summary::after {
+    transform: rotate(90deg);
+  }
+  .cam-ctrl-body {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cam-ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .cam-ctrl-row label {
+    color: #d1d5db;
+    flex: 1;
+  }
+  .cam-ctrl-row input[type="range"] {
+    width: 150px;
+    accent-color: var(--accent);
+  }
+  .cam-ctrl-val {
+    width: 52px;
+    text-align: right;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
 </style>
 </head>
 <body>
@@ -347,7 +407,7 @@
     <div class="brand">
       <img src="/icon.png" alt="CamHeartRate OBS" width="40" height="40" style="border-radius:10px;display:block;box-shadow:0 4px 14px rgba(227,62,43,0.4);" />
       <div>
-        <h1>CamHeartRate OBS <span style="font-size:11px;font-weight:600;color:#9ca3af;">Portable v1.2</span></h1>
+        <h1>CamHeartRate OBS <span style="font-size:11px;font-weight:600;color:#9ca3af;">Portable v1.3</span></h1>
         <p data-i18n="subtitle">Rilevamento battito cardiaco rPPG via Webcam / OBS Virtual Camera</p>
       </div>
     </div>
@@ -417,6 +477,11 @@
           <button id="resetBtn" data-i18n="resetBtn">Reset Calibrazione</button>
         </div>
       </div>
+
+      <details id="camControlsBox" class="cam-controls">
+        <summary><span data-i18n="camCtrlTitle">Impostazioni Webcam (Hardware)</span></summary>
+        <div id="camControlsBody" class="cam-ctrl-body"></div>
+      </details>
 
       <div class="tips" data-i18n-html="tipsHtml">
         <strong>Consigli per letture precise:</strong><br/>
@@ -579,6 +644,7 @@
     lang: 'it',
     deviceId: '',
     deviceLabel: '',
+    camSettings: {},
     mirror: true,
     autoStartCam: true,
     style: 'ecg',
@@ -734,6 +800,9 @@
     skinPct.textContent = t('skinLabel') + ' ' + ((lastResult && lastResult.skinRatio) || 0) + '%';
     const dismissBtn = document.getElementById('updateDismissBtn');
     if (dismissBtn) dismissBtn.title = t('updateDismiss');
+    if (activeVideoTrack) {
+      renderCameraControls(activeVideoTrack);
+    }
   }
 
   function showToast(msg) {
@@ -818,6 +887,196 @@
     }
   }
 
+  const camControlsBox = document.getElementById('camControlsBox');
+  const camControlsBody = document.getElementById('camControlsBody');
+  let activeVideoTrack = null;
+  let camCtrlApplyTimers = {};
+
+  function getCamKey(track) {
+    return (track && (track.label || (track.getSettings && track.getSettings().deviceId))) || 'default';
+  }
+
+  function hideCameraControls() {
+    activeVideoTrack = null;
+    if (camControlsBox) {
+      camControlsBox.classList.remove('available');
+      camControlsBox.open = false;
+    }
+    if (camControlsBody) camControlsBody.innerHTML = '';
+  }
+
+  function applyTrackConstraint(track, key, val) {
+    if (!track || track.readyState !== 'live') return;
+    const camKey = getCamKey(track);
+    if (!config.camSettings || typeof config.camSettings !== 'object') config.camSettings = {};
+    if (!config.camSettings[camKey]) config.camSettings[camKey] = {};
+    config.camSettings[camKey][key] = val;
+    saveConfigDebounced();
+
+    clearTimeout(camCtrlApplyTimers[key]);
+    camCtrlApplyTimers[key] = setTimeout(() => {
+      if (!track || track.readyState !== 'live') return;
+      const c = {};
+      c[key] = val;
+      track.applyConstraints({ advanced: [c] }).catch(() => {});
+    }, 35);
+  }
+
+  async function restoreSavedCameraSettings(track) {
+    if (!track || !config.camSettings) return;
+    const saved = config.camSettings[getCamKey(track)];
+    if (!saved || typeof saved !== 'object') return;
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    // Apply mode toggles first (e.g., manual whiteBalance/exposure/focus before numeric value)
+    const modeKeys = ['exposureMode', 'whiteBalanceMode', 'focusMode'];
+    for (const mk of modeKeys) {
+      if (saved[mk] !== undefined && caps[mk]) {
+        try { await track.applyConstraints({ advanced: [{ [mk]: saved[mk] }] }); } catch (_) {}
+      }
+    }
+    for (const k of Object.keys(saved)) {
+      if (modeKeys.includes(k) || caps[k] === undefined) continue;
+      try { await track.applyConstraints({ advanced: [{ [k]: saved[k] }] }); } catch (_) {}
+    }
+  }
+
+  function renderCameraControls(track) {
+    if (!camControlsBox || !camControlsBody || !track || typeof track.getCapabilities !== 'function') {
+      hideCameraControls();
+      return;
+    }
+    const caps = track.getCapabilities() || {};
+    const settings = (typeof track.getSettings === 'function' ? track.getSettings() : {}) || {};
+    const saved = (config.camSettings && config.camSettings[getCamKey(track)]) || {};
+
+    const specs = [
+      { key: 'zoom', type: 'range' },
+      { key: 'pan', type: 'range' },
+      { key: 'tilt', type: 'range' },
+      { key: 'whiteBalanceMode', type: 'autoToggle', linked: 'colorTemperature' },
+      { key: 'colorTemperature', type: 'range', suffix: 'K' },
+      { key: 'exposureMode', type: 'autoToggle', linked: 'exposureTime' },
+      { key: 'exposureTime', type: 'range' },
+      { key: 'brightness', type: 'range' },
+      { key: 'contrast', type: 'range' },
+      { key: 'saturation', type: 'range' },
+      { key: 'sharpness', type: 'range' },
+      { key: 'focusMode', type: 'autoToggle', linked: 'focusDistance' },
+      { key: 'focusDistance', type: 'range' },
+    ];
+
+    const available = specs.filter((sp) => {
+      const cap = caps[sp.key];
+      if (!cap) return false;
+      if (sp.type === 'autoToggle') {
+        return Array.isArray(cap) && cap.includes('continuous') && cap.includes('manual');
+      }
+      return typeof cap.min === 'number' && typeof cap.max === 'number' && cap.max > cap.min;
+    });
+
+    if (available.length === 0) {
+      hideCameraControls();
+      return;
+    }
+
+    camControlsBody.innerHTML = '';
+    const linkedSliders = {};
+
+    available.forEach((sp) => {
+      const row = document.createElement('div');
+      row.className = 'cam-ctrl-row';
+      const lbl = document.createElement('label');
+      lbl.textContent = t('ctrl_' + sp.key);
+      row.appendChild(lbl);
+
+      if (sp.type === 'autoToggle') {
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        const curMode = saved[sp.key] !== undefined ? saved[sp.key] : (settings[sp.key] || 'continuous');
+        chk.checked = curMode === 'continuous';
+        chk.style.width = '16px';
+        chk.style.height = '16px';
+        chk.style.accentColor = 'var(--accent)';
+        chk.style.cursor = 'pointer';
+        chk.addEventListener('change', () => {
+          const modeVal = chk.checked ? 'continuous' : 'manual';
+          applyTrackConstraint(track, sp.key, modeVal);
+          if (sp.linked && linkedSliders[sp.linked]) {
+            linkedSliders[sp.linked].disabled = chk.checked;
+          }
+        });
+        row.appendChild(chk);
+      } else {
+        const cap = caps[sp.key];
+        const curVal = saved[sp.key] !== undefined
+          ? saved[sp.key]
+          : (typeof settings[sp.key] === 'number' ? settings[sp.key] : cap.min);
+        const inp = document.createElement('input');
+        inp.type = 'range';
+        inp.min = String(cap.min);
+        inp.max = String(cap.max);
+        inp.step = String(cap.step || ((cap.max - cap.min) > 20 ? 1 : 0.1));
+        inp.value = String(curVal);
+
+        const valEl = document.createElement('span');
+        valEl.className = 'cam-ctrl-val';
+        const fmt = (v) => (Number(v) % 1 === 0 ? String(Number(v)) : Number(v).toFixed(1)) + (sp.suffix || '');
+        valEl.textContent = fmt(curVal);
+
+        // Disable slider if its paired auto-mode is currently active
+        const pairMode = specs.find(s => s.linked === sp.key);
+        if (pairMode && caps[pairMode.key]) {
+          const curMode = saved[pairMode.key] !== undefined ? saved[pairMode.key] : (settings[pairMode.key] || 'continuous');
+          if (curMode === 'continuous') inp.disabled = true;
+        }
+        linkedSliders[sp.key] = inp;
+
+        inp.addEventListener('input', () => {
+          const num = Number(inp.value);
+          valEl.textContent = fmt(num);
+          applyTrackConstraint(track, sp.key, num);
+        });
+
+        row.appendChild(inp);
+        row.appendChild(valEl);
+      }
+
+      camControlsBody.appendChild(row);
+    });
+
+    // Reset button row
+    const resetRow = document.createElement('div');
+    resetRow.style.display = 'flex';
+    resetRow.style.justifyContent = 'flex-end';
+    resetRow.style.marginTop = '4px';
+    const rBtn = document.createElement('button');
+    rBtn.textContent = t('camCtrlReset');
+    rBtn.style.fontSize = '11px';
+    rBtn.style.padding = '5px 10px';
+    rBtn.addEventListener('click', async () => {
+      const camKey = getCamKey(track);
+      if (config.camSettings) delete config.camSettings[camKey];
+      saveConfigNow();
+      for (const sp of available) {
+        try {
+          if (sp.type === 'autoToggle') {
+            await track.applyConstraints({ advanced: [{ [sp.key]: 'continuous' }] });
+          } else if (sp.key === 'zoom') {
+            await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
+          } else if (sp.key === 'pan' || sp.key === 'tilt') {
+            await track.applyConstraints({ advanced: [{ [sp.key]: 0 }] });
+          }
+        } catch (_) {}
+      }
+      renderCameraControls(track);
+      showToast(t('camCtrlResetToast'));
+    });
+    resetRow.appendChild(rBtn);
+    camControlsBody.appendChild(resetRow);
+
+    camControlsBox.classList.add('available');
+  }
+
   async function startCamera(silent = false) {
     stopDemo();
     try {
@@ -828,17 +1087,28 @@
           width: { ideal: 640 },
           height: { ideal: 480 },
           frameRate: { ideal: 30, min: 15 },
+          zoom: true,
+          pan: true,
+          tilt: true,
         },
         audio: false,
       };
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-      } catch (exactErr) {
-        if (selectedId) {
-          constraints.video.deviceId = undefined;
+      } catch (ptzErr) {
+        // Fallback without PTZ constraints for webcams/virtual cams that reject pan/tilt/zoom
+        delete constraints.video.zoom;
+        delete constraints.video.pan;
+        delete constraints.video.tilt;
+        try {
           mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-        } else {
-          throw exactErr;
+        } catch (exactErr) {
+          if (selectedId) {
+            constraints.video.deviceId = undefined;
+            mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+          } else {
+            throw exactErr;
+          }
         }
       }
       video.srcObject = mediaStream;
@@ -846,6 +1116,7 @@
 
       // Re-enumerate now that permissions are granted to get real device names
       const activeTrack = mediaStream.getVideoTracks()[0];
+      activeVideoTrack = activeTrack || null;
       if (activeTrack) {
         if (activeTrack.getSettings().deviceId) {
           config.deviceId = activeTrack.getSettings().deviceId;
@@ -854,6 +1125,8 @@
           config.deviceLabel = activeTrack.label;
         }
         saveConfigNow();
+        await restoreSavedCameraSettings(activeTrack);
+        renderCameraControls(activeTrack);
       }
       await enumerateCameras();
       if (config.deviceId) cameraSelect.value = config.deviceId;
@@ -879,6 +1152,7 @@
   function stopCamera() {
     worker.postMessage('stop');
     camRunning = false;
+    hideCameraControls();
     if (mediaStream) {
       mediaStream.getTracks().forEach(t => t.stop());
       mediaStream = null;
